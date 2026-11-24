@@ -54,6 +54,8 @@ macOS (Apple Silicon). Вставил флешку в любой ПК, запу�
    Cookies только на флешке. Linux/macOS: Qwen открывает ссылку входа через хук
    `BROWSER`; Windows: `NO_BROWSER=1` + вставить ссылку в browser-start.
    RAM нужен потому что exFAT не хранит симлинк Chromium SingletonLock.
+   macOS-браузер лежит как `macos-arm64.tar.gz` (в .app симлинки, exFAT их не
+   хранит) — browser-open.sh распаковывает при старте (~2 с).
 
 ## Сборка
 `sh build.sh /путь/к/флешке` — качает qwen-code (OSS, sha256) + age (GitHub),

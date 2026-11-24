@@ -12,32 +12,42 @@ set -u
 ROOT=$(cd "$(dirname "$0")" && pwd)
 URL=${1:-https://chat.qwen.ai}
 
-case "$(uname -s)" in
+OS=$(uname -s)
+case "$OS" in
     Linux)
         case "$(uname -m)" in
             x86_64|amd64) PLAT=linux-x64 ;;
             *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
-        esac
-        CHROME="$ROOT/browser/$PLAT/chrome"
-        export LD_LIBRARY_PATH="$ROOT/browser/$PLAT${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-        ;;
+        esac ;;
     Darwin)
         if [ "$(uname -m)" = arm64 ] || [ "$(sysctl -n sysctl.proc_translated 2>/dev/null)" = 1 ]; then
             PLAT=macos-arm64
         else
             echo "Intel Mac unsupported — Apple Silicon only" >&2; exit 1
-        fi
-        CHROME="$ROOT/browser/$PLAT/Chromium.app/Contents/MacOS/Chromium"
-        ;;
-    *) echo "unsupported OS: $(uname -s)" >&2; exit 1 ;;
+        fi ;;
+    *) echo "unsupported OS: $OS" >&2; exit 1 ;;
 esac
-[ -x "$CHROME" ] || { echo "browser not found: $CHROME (run build.sh)" >&2; exit 1; }
 
-# RAM-backed profile dir. /dev/shm on Linux; elsewhere fall back to a temp dir.
+# RAM-backed dir. /dev/shm on Linux; elsewhere fall back to a temp dir.
 T=$(mktemp -d /dev/shm/pc-browser.XXXXXX 2>/dev/null) \
     || T=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/pc-browser.XXXXXX" 2>/dev/null) \
     || T=$(mktemp -d "${TMPDIR:-/tmp}/pc-browser.XXXXXX")
 trap 'rm -rf "$T"' EXIT INT TERM
+
+# Locate the browser. Linux runs straight from the drive; the macOS .app has
+# symlinks exFAT cannot store, so it ships as a tar and is extracted here.
+if [ "$OS" = Linux ]; then
+    CHROME="$ROOT/browser/$PLAT/chrome"
+    export LD_LIBRARY_PATH="$ROOT/browser/$PLAT${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+else
+    ARCHIVE="$ROOT/browser/$PLAT.tar.gz"
+    [ -f "$ARCHIVE" ] || { echo "browser archive not found: $ARCHIVE (run get-browser.sh)" >&2; exit 1; }
+    echo "   распаковка браузера macOS…"
+    mkdir -p "$T/app"
+    tar -xzf "$ARCHIVE" -C "$T/app"
+    CHROME="$T/app/Chromium.app/Contents/MacOS/Chromium"
+fi
+[ -x "$CHROME" ] || { echo "browser not found: $CHROME (run build.sh)" >&2; exit 1; }
 
 mkdir -p "$T/profile"
 AGE="$ROOT/bin/$PLAT/age"

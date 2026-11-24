@@ -237,6 +237,8 @@ Qwen3-1.7B** (Q4_K_M, ~1.1 ГБ) через portable **llama.cpp** — без п
 - загрузка/обновление браузера: `sh system/get-browser.sh [платформа]`
   (Linux strip + locales ru/en; Windows locales ru/en; macOS подписан и
   нотаризован — не модифицируется). Состав: `system/browser/<платформа>/`.
+  **macOS** лежит как `macos-arm64.tar.gz` (внутри .app симлинки, которые exFAT
+  не хранит) — `browser-open.sh` распаковывает его при старте (~2 с).
   Платформы: linux-x64, windows-x64, macos-arm64 (Apple Silicon); Intel Mac
   (macos-x64) не поддерживается.
 
@@ -337,7 +339,7 @@ QWEN/
     ├── update-client.mjs автообновление клиента при запуске
     ├── offline-run.mjs   офлайн: полный Qwen Code (медленный prefill)
     ├── offline-chat.mjs  офлайн: лёгкий быстрый чат (по умолчанию)
-    ├── browser/<платформа>/  портативный ungoogled-chromium для входа
+    ├── browser/<платформа>/  портативный ungoogled-chromium (macOS — tar.gz)
     ├── browser-open.sh   Linux/macOS: браузер, профиль в RAM → browser-profile.age
     ├── browser-open.ps1  Windows: то же
     ├── browser-profile.age  cookies браузера (на флешке, зашифровано)

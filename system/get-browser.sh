@@ -54,11 +54,12 @@ get_macos() { # plat asset-substring
     url=$(asset_url ungoogled-chromium-macos "$2")
     echo "==> $1: $url"
     curl -fsSL --retry 3 -o "$WORK/mac.dmg" "$url"
-    mkdir -p "$WORK/mac" && 7z x -y -o"$WORK/mac" "$WORK/mac.dmg" >/dev/null
+    rm -rf "$WORK/mac"; mkdir -p "$WORK/mac" && 7z x -y -o"$WORK/mac" "$WORK/mac.dmg" >/dev/null
     app=$(find "$WORK/mac" -maxdepth 3 -name 'Chromium.app' -type d | head -1)
-    # macOS builds are signed + notarized: do NOT strip or remove files.
-    rm -rf "$DEST/$1" && mkdir -p "$DEST/$1"
-    cp -a "$app" "$DEST/$1/"
+    # macOS .app has symlinks exFAT cannot store: ship as tar.gz, browser-open.sh
+    # extracts it at launch. Signed + notarized: do NOT strip or remove files.
+    ( cd "$(dirname "$app")" && tar -czf "$DEST/$1.tar.gz" Chromium.app )
+    rm -rf "$WORK/mac" "$WORK/mac.dmg"
 }
 
 want=${1:-all}
