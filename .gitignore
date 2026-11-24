@@ -1,0 +1,25 @@
+# secrets — never commit
+*.age
+key.pub
+subscription_credentials.json
+
+# downloaded binaries / kits (produced by build.sh / get-*.sh)
+system/bin/
+system/browser/
+offline/
+
+# user data & runtime state
+work/
+browser-profile.*
+*.part
+
+# build/download artifacts
+*.zip
+*.tar.gz
+*.tar.xz
+*.dmg
+*.AppImage
+
+# misc
+__pycache__/
+.DS_Store
