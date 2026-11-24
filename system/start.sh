@@ -281,9 +281,9 @@ export TMPDIR="$T/tmp"
 # hook), cookies stay on the drive, nothing on the host. Only if downloaded.
 case "$OS" in
     linux) BROWSER_BIN="$ROOT/browser/$PLAT/chrome" ;;
-    macos) BROWSER_BIN="$ROOT/browser/$PLAT/Chromium.app/Contents/MacOS/Chromium" ;;
+    macos) BROWSER_BIN="$ROOT/browser/$PLAT.tar.gz" ;;
 esac
-if [ -f "$ROOT/browser-open.sh" ] && [ -x "${BROWSER_BIN:-}" ]; then
+if [ -f "$ROOT/browser-open.sh" ] && [ -e "${BROWSER_BIN:-}" ]; then
     export BROWSER="sh \"$ROOT/browser-open.sh\" %s"
 fi
 

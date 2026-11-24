@@ -21,7 +21,8 @@ macOS (Apple Silicon). Вставил флешку в любой ПК, запу�
   (llama.cpp b12480, CPU).
 - `system/` — служебное:
   - `bin/<платформа>/` — qwen-code (со своим Node) + age;
-  - `browser/<платформа>/` — портативный ungoogled-chromium;
+  - `browser/<платформа>/` — портативный ungoogled-chromium (macOS —
+    `macos-arm64.tar.gz`, распаковывается при старте);
   - `defaults/settings.json` — стартовые настройки;
   - `secret.age`, `key.age`, `key.pub` — секреты (НЕ в git);
   - скрипты: `start.sh`, `open-terminal.sh`, `check-model.mjs`,
