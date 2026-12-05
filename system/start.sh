@@ -75,7 +75,7 @@ case "$(uname -s)" in
                 fi ;;
             *) fail "архитектура $(uname -m) не поддерживается" ;;
         esac ;;
-    *) fail "ОС $(uname -s) не поддерживается этим скриптом (для Windows есть windowsStart.bat)" ;;
+    *) fail "ОС $(uname -s) не поддерживается этим скриптом (для Windows есть cloud-start/Windows.bat)" ;;
 esac
 BIN=$ROOT/bin/$PLAT
 QWEN=$BIN/qwen-code

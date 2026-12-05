@@ -23,3 +23,5 @@ browser-profile.*
 # misc
 __pycache__/
 .DS_Store
+# internal Qwen context (kept locally)
+PROJECT.md

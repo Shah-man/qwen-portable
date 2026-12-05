@@ -198,4 +198,4 @@ case "$yn" in
 esac
 
 say ""
-say "Запуск: двойной клик по linuxStart.sh / macStart.command / windowsStart.bat в папке QWEN"
+say "Запуск: двойной клик по cloud-start/Linux.sh, cloud-start/macOS.command или cloud-start\\Windows.bat"

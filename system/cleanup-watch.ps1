@@ -1,7 +1,7 @@
 # cleanup-watch.ps1 - Windows: clean up even when the console window is
 # closed with the X button (cmd.exe then dies without running its cleanup).
 #
-# windowsStart.bat runs this script once, right after creating its temp
+# cloud-start/Windows.bat runs this script once, right after creating its temp
 # folder (env T = temp folder). The script finds the cmd.exe that called it
 # and starts a hidden copy of itself (-Watch) in a separate, invisible
 # console, so closing the visible window does not kill it. The hidden copy

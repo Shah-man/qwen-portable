@@ -162,7 +162,6 @@ sh build.sh /путь/к/флешке --force   # скачать всё зано
 ```
 
 Версии записаны в `QWEN/system/bin/VERSIONS`. Секреты и `work/` скрипт не трогает.
-Сам Qwen не обновляется: обновление только через `build.sh`.
 
 ## Офлайн-режим (спасательный круг)
 
@@ -288,20 +287,27 @@ cookies без пароля не прочитать. Расшифровка — 
 ```
 portable-qwen-code/
 ├── README.md
+├── PROJECT.md            контекст проекта
 ├── .gitignore
 ├── build.sh              скачивает сборки и раскладывает на флешку (и обновляет)
-├── init-secret.sh        создание секретов (Linux, интерактивно)
-├── check-model.mjs       проверка актуальности модели (общая для всех ОС)
-├── update-client.mjs     автообновление клиента при запуске (общий для всех ОС)
-├── launchers/
-│   ├── start.sh          Linux и macOS, основная логика (→ system/)
-│   ├── open-terminal.sh  Linux: находит терминал и запускает в нём start.sh (→ system/)
-│   ├── cleanup-watch.ps1 Windows: уборка при закрытии окна крестиком (→ system/)
-│   ├── linuxStart.sh     Linux: для двойного клика
-│   ├── macStart.command  macOS: вызывает system/start.sh
-│   └── windowsStart.bat  Windows
-└── defaults/             стартовые настройки Qwen Code
-    └── settings.json     подписка, модель, автообновление выкл., protections
+├── cloud-start/          облачные лаунчеры (Linux.sh, macOS.command, Windows.bat)
+├── offline-start/        офлайн-лаунчеры (те же три ОС)
+├── browser-start/        лаунчеры портативного браузера (те же три ОС)
+└── system/               скрипты и настройки (копируются в QWEN/system/)
+    ├── start.sh          Linux и macOS, основная логика
+    ├── open-terminal.sh  Linux: находит терминал и запускает в нём start.sh
+    ├── cleanup-watch.ps1 Windows: уборка при закрытии окна крестиком
+    ├── init-secret.sh    создание секретов (Linux, интерактивно)
+    ├── check-model.mjs   проверка актуальности модели (общая для всех ОС)
+    ├── update-client.mjs автообновление клиента при запуске (общий для всех ОС)
+    ├── offline-chat.mjs  офлайн: лёгкий быстрый чат
+    ├── offline-run.mjs   офлайн: полный Qwen Code
+    ├── browser-open.sh   Linux/macOS: браузер, профиль в RAM → browser-profile.age
+    ├── browser-open.ps1  Windows: то же
+    ├── get-browser.sh    загрузка/обновление портативного браузера
+    ├── get-offline.sh    загрузка офлайн-кита (модель + llama.cpp)
+    └── defaults/
+        └── settings.json подписка, модель, автообновление выкл., protections
 ```
 
 На флешке (результат `build.sh` и `init-secret.sh`):

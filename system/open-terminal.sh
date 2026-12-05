@@ -1,7 +1,7 @@
 #!/bin/sh
 # open-terminal.sh - run start.sh inside a terminal window (Linux).
 #
-# Used by linuxStart.sh. If already running in a terminal, runs start.sh
+# Used by cloud-start/Linux.sh and offline-start/Linux.sh. If already running in a terminal, runs start.sh
 # directly; otherwise looks for a terminal emulator and starts it there.
 
 DIR=$(cd "$(dirname "$0")" && pwd)
