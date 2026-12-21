@@ -1,27 +1,38 @@
-# secrets — never commit
+# Local secrets and credentials — never commit
 *.age
+*.age.part
 key.pub
 subscription_credentials.json
 
-# downloaded binaries / kits (produced by build.sh / get-*.sh)
-system/bin/
-system/browser/
-offline/
-
-# user data & runtime state
-work/
-browser-profile.*
-*.part
-
-# build/download artifacts
+# Downloaded binaries, browser and offline runtime
+8_system/bin/
+8_system/browser/
+7_offline/bin/
+7_offline/models/
 *.zip
+*.tar
 *.tar.gz
 *.tar.xz
+*.tgz
 *.dmg
 *.AppImage
+*.part
 
-# misc
+# User projects and runtime state
+9_work/
+browser-profile.*
+8_system/lang.conf
+QWEN/
+test-qwen/
+
+# Local notes and working drafts
+PROJECT.md
+PROJECT-FULL.md
+qwen-src.md
+qwen-share*
+14.txt
+
+# OS/editor noise
 __pycache__/
 .DS_Store
-# internal Qwen context (kept locally)
-PROJECT.md
+Thumbs.db

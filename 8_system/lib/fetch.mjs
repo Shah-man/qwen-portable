@@ -1,0 +1,129 @@
+// fetch.mjs - download with progress, resume and sha256 verification.
+// Node 18+ only: global fetch. No curl, no jq, no external tools.
+import { createWriteStream, createReadStream, existsSync, statSync,
+         renameSync, unlinkSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import * as ui from './ui.mjs';
+
+
+// Optional proxy. Node's fetch ignores HTTP(S)_PROXY, so wire it up
+// explicitly. PC_BUILD_PROXY wins over the usual environment variables.
+let _dispatcher = null;
+const PROXY = process.env.PC_BUILD_PROXY || process.env.HTTPS_PROXY ||
+              process.env.https_proxy || process.env.HTTP_PROXY ||
+              process.env.http_proxy || '';
+async function dispatcherFor(url) {
+    if (!PROXY) return undefined;
+    if (/^https?:\/\/(127\.0\.0\.1|localhost)/.test(url)) return undefined;
+    if (!_dispatcher) {
+        const { ProxyAgent } = await import('undici');
+        _dispatcher = new ProxyAgent(PROXY);
+    }
+    return _dispatcher;
+}
+
+// Bytes actually fetched over the network in this run.
+export let NET_BYTES = 0;
+export const netBytes = () => NET_BYTES;
+
+const MB = 1048576;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export async function getText(url, tries = 3) {
+    for (let i = 1; ; i++) {
+        try {
+            const r = await fetch(url, {
+                dispatcher: await dispatcherFor(url),
+                headers: { Accept: 'application/vnd.github+json',
+                           'User-Agent': 'qwen-portable-builder' },
+                signal: AbortSignal.timeout(30000),
+            });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return await r.text();
+        } catch (e) {
+            if (i >= tries) throw new Error(`${url}: ${e.message}`);
+            await sleep(1500 * i);
+        }
+    }
+}
+
+export async function getJson(url, tries = 3) {
+    return JSON.parse(await getText(url, tries));
+}
+
+export async function sha256File(file) {
+    const h = createHash('sha256');
+    for await (const chunk of createReadStream(file)) h.update(chunk);
+    return h.digest('hex');
+}
+
+// Download to out via out.part, rename only on success. Resumes a partial
+// file when the server supports Range. Progress goes to stderr so stdout
+// stays clean for piping. sha256 is verified over the WHOLE file afterwards,
+// which also works after a resume.
+export async function download(url, out, { sha256 = null, label = '', tries = 3 } = {}) {
+    const part = out + '.part';
+    const name = label || out.split(/[\\/]/).pop();
+    for (let attempt = 1; ; attempt++) {
+        try {
+            let have = existsSync(part) ? statSync(part).size : 0;
+            const headers = { 'User-Agent': 'qwen-portable-builder' };
+            if (have > 0) headers.Range = `bytes=${have}-`;
+            const r = await fetch(url, { headers, redirect: 'follow',
+                                  dispatcher: await dispatcherFor(url) });
+            if (r.status === 416) { unlinkSync(part); continue; }   // stale part
+            if (!r.ok && r.status !== 206) throw new Error(`HTTP ${r.status}`);
+            const resumed = r.status === 206 && have > 0;
+            if (!resumed) have = 0;
+            const len = Number(r.headers.get('content-length') || 0);
+            const total = len ? len + have : 0;
+            const ws = createWriteStream(part, { flags: resumed ? 'a' : 'w' });
+            let done = have, last = 0;
+            const t0 = Date.now();
+            const body = Readable.fromWeb(r.body);
+            body.on('data', (c) => {
+                done += c.length;
+                const now = Date.now();
+                if (now - last > 400) {
+                    last = now;
+                    const sp = (done - have) / MB / Math.max(0.001, (now - t0) / 1000);
+                    ui.bar(name, done, total, sp);
+                }
+            });
+            await pipeline(body, ws);
+            NET_BYTES += done - have;
+            ui.barDone(name, done, false);
+            if (sha256) {
+                const got = await sha256File(part);
+                if (got !== sha256) {
+                    unlinkSync(part);
+                    throw new Error(`sha256 mismatch\n  expected ${sha256}\n  got      ${got}`);
+                }
+            }
+            renameSync(part, out);
+            return out;
+        } catch (e) {
+            if (attempt >= tries) {
+                try { unlinkSync(part); } catch { /* ignore */ }
+                throw new Error(`${name}: ${e.message}`);
+            }
+            process.stderr.write(`\n  retry ${attempt}/${tries - 1}: ${e.message}\n`);
+            await sleep(2000 * attempt);
+        }
+    }
+}
+
+// Fetch only when needed: a cached file with a matching sha256 is reused
+// as-is, so a repeated build costs no traffic at all.
+export async function ensureFile(url, out, opts = {}) {
+    if (existsSync(out) && statSync(out).size > 0) {
+        if (!opts.sha256 || (await sha256File(out)) === opts.sha256) {
+            ui.barDone(opts.label || out, statSync(out).size, true);
+            return out;
+        }
+        unlinkSync(out);   // stale or corrupt: fetch again
+    }
+    return download(url, out, opts);
+}

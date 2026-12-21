@@ -1,0 +1,43 @@
+{
+  "name": "@shah-man/qwen-portable",
+  "version": "0.1.0",
+  "description": "Portable Qwen Code workstation for Windows, Linux and macOS",
+  "license": "MIT",
+  "bin": {
+    "qwen-portable": "5_setup/install-qwen-portable.mjs",
+    "pq": "8_system/pq.mjs"
+  },
+  "files": [
+    "5_setup/",
+    "8_system/*.mjs",
+    "8_system/*.sh",
+    "8_system/*.ps1",
+    "8_system/messages.tsv",
+    "8_system/README-system.md",
+    "8_system/lib/",
+    "8_system/readme/",
+    "8_system/defaults/",
+    "1_browser-start/",
+    "2_cloud-start/",
+    "3_offline-start/",
+    "4_secrets/",
+    "7_offline/README-offline.md",
+    "6_language/",
+    "pq",
+    "pq.bat",
+    "pq.ps1",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitverse.ru/shah-man/qwen-portable.git"
+  },
+  "homepage": "https://gitverse.ru/shah-man/qwen-portable"
+}

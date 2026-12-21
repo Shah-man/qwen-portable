@@ -1,356 +1,222 @@
-# Portable Qwen Code
+# Qwen-Portable
 
-Портативный Qwen Code на флешке (exFAT) для Linux, Windows и macOS.
-Вставили флешку, дважды щёлкнули по ярлыку, ввели пароль — и Qwen Code
-запускается под вашей подпиской Qwen. **VPN не нужен**: Qwen работает из
-России напрямую. В систему хоста ничего не устанавливается.
+**Portable Qwen Code on a USB drive — zero install, zero traces on the host.**
 
-Состав:
+Launcher interface in **English and Russian**. The model itself is multilingual: it replies in whatever language you write in.
 
-| Компонент | Зачем |
+Run the Qwen Code CLI on any Linux, Windows or macOS (Apple Silicon) computer straight from a flash drive. Nothing is installed on the host machine, and the sign-in data and portable browser cookies are stored encrypted on the drive.
+
+---
+
+## What is inside
+
+| Folder | Purpose |
 |---|---|
-| Qwen Code (официальная сборка со своим Node) | сам клиент |
-| [age](https://github.com/FiloSottile/age) | шифрование секретов паролем |
+| `2_cloud-start/` | Qwen Code in the cloud (subscription login, full model power) |
+| `3_offline-start/` | Local Qwen3-1.7B + llama.cpp — works with no internet and no password |
+| `1_browser-start/` | Portable ungoogled-chromium for a zero-trace sign-in |
+| `6_language/` | Launcher language switch: **English** / **Russian** |
+| `5_setup/` | Installer and remover - update or delete this drive |
+| `8_system/` | Scripts, binaries, encrypted secrets, settings |
+| `9_work/` | Your projects — the default working directory |
 
-Как это работает:
+Each launcher folder holds three files: `Linux.sh`, `macOS.command`, `Windows.bat`. Double-click the one for your OS.
 
-- **Вход.** Учётные данные подписки Qwen (`subscription_credentials.json`)
-  хранятся в зашифрованном `secret.age`. При запуске они расшифровываются во
-  временную папку и передаются Qwen через `QWEN_HOME`. На хост не пишутся ни
-  файлы логина, ни записи в Связку ключей macOS. Если учётных данных в секрете
-  нет, при первом запуске выполните `/auth` внутри Qwen — после выхода вход
-  автоматически сохранится в `secret.age` на флешке.
-- **Модель.** По умолчанию `qwen4-max`. При каждом запуске скрипт
-  `check-model.mjs` спрашивает список моделей у `api.qwen.ai` (эндпоинт
-  публичный, токен не нужен) и, если появилась более новая `*-max` или
-  `*-max-preview`, переключает на неё (при равных версиях релиз важнее
-  preview). Нет сети — остаётся сохранённая модель.
-- **Без VPN.** Никаких прокси: Qwen ходит в `api.qwen.ai` и `chat.qwen.ai`
-  напрямую. Унаследованные от хоста переменные `QWEN*`, `DASHSCOPE*`,
-  `OPENAI*` (ключи, локальные прокси вроде OmniRoute) сбрасываются.
-- **Временные файлы.** Расшифрованные секреты, настройки, история сессий лежат
-  во временной папке (`QWEN_HOME`/`QWEN_RUNTIME_DIR`) и удаляются при выходе.
-  Сам Qwen запускается прямо с флешки. На флешке от сессий ничего не остаётся,
-  кроме того, что вы сами сохранили в `work/`, и обновлённого входа.
-- **Обновление клиента.** Встроенное автообновление Qwen отключено
-  (`enableAutoUpdate: false`), но лаунчер при каждом запуске сам проверяет
-  свежие CLI-релизы (`update-client.mjs`: версия — GitHub API
-  `QwenLM/qwen-code`, архив — OSS, sha256 по `SHA256SUMS`) и при наличии
-  новой версии сначала обновляет клиент, затем запускает. Ошибка или нет
-  сети — не фатально, старт на текущей версии. Отключение:
-  `PC_QWEN_NO_UPDATE=1`. Обновление через `build.sh` тоже работает.
+## Quick start
 
-## Требования
+### 1. Install with one command
 
-- Флешка с exFAT (FAT32 не подойдёт: сборки больше 300 МБ и тысячи файлов).
-  Занимает около 1,5 ГБ.
-- Хост:
-  - Linux x86-64 на glibc (Alpine/musl не поддерживается);
-  - Windows 10 1803+ или 11, x64 (на ARM64 работает через эмуляцию x64);
-  - macOS на Apple Silicon или Intel.
-- Подготовка (`build.sh`, `init-secret.sh`) делается на Linux, нужны `curl`,
-  `jq`, `sha256sum`, `tar`, `gzip`, `unzip`.
-- Аккаунт Qwen с подпиской (вход через `/auth` в Qwen Code).
+If Node.js 20 or newer is already installed, the same command works on Windows
+(PowerShell or cmd), Linux and macOS:
 
-## 1. Сборка: `build.sh`
-
-```sh
-sh build.sh /путь/к/флешке          # создаст /путь/к/флешке/QWEN
+```text
+npx -y @shah-man/qwen-portable@latest
 ```
 
-Скрипт скачивает только из официальных источников и проверяет контрольные суммы:
+The installer detects the operating system. On a repeated run it finds an existing
+QWEN in the current folder or on connected drives, shows its version and path, and
+offers to check and update it, reinstall everything from scratch, or exit. On the
+first run it asks for the interface language and destination drive.
 
-- Qwen Code с `qwen-code-assets.oss-cn-hangzhou.aliyuncs.com` — оттуда же,
-  откуда берёт официальный `install-qwen-standalone.sh` (резерв — релизы
-  GitHub `QwenLM/qwen-code`). Сумма sha256 сверяется с `SHA256SUMS` релиза.
-  Платформы: linux-x64, win-x64, darwin-arm64, darwin-x64. Каждая сборка —
-  готовая папка `qwen-code/` со своим Node, ничего доустанавливать не нужно.
-- age из последнего релиза на GitHub. Сумма sha256 сверяется с digest,
-  который GitHub публикует для каждого файла.
+If Node.js is not installed yet, use one of the two fallback bootstraps in
+`5_setup/bootstrap/`; they need only the built-in `curl` and `tar`:
 
-## 2. Секреты: `init-secret.sh`
+```text
+# Linux / macOS
+curl -fsSL https://gitverse.ru/shah-man/qwen-portable/raw/master/5_setup/bootstrap/bootstrap.sh | sh -s -- /path/to/drive
 
-Запускается на Linux в терминале из папки на флешке:
-
-```sh
-sh /путь/к/флешке/QWEN/system/init-secret.sh
+# Windows PowerShell
+irm https://gitverse.ru/shah-man/qwen-portable/raw/master/5_setup/bootstrap/bootstrap.ps1 | iex
 ```
 
-1. При первом запуске создаёт ключ age и шифрует его вашим паролем
-   (`key.age`), а публичную часть кладёт в `key.pub`.
-2. Спрашивает, откуда взять учётные данные подписки:
-   - **С этого ПК** — копирует `~/.qwen/subscription_credentials.json`
-     (нужно, чтобы Qwen Code на этом ПК уже был залогинен через `/auth`);
-   - **Из файла** — путь к `subscription_credentials.json` с другой машины;
-   - **Без учётных данных** — вход через `/auth` при первом запуске; логин
-     сохранится в `secret.age` автоматически после выхода.
-3. Упаковывает всё в tar и шифрует на `key.pub` → `secret.age`. Открытые
-   копии существуют только в `/dev/shm` и стираются.
+The installer checks dependencies and free space. The finished portable build needs ~4 GB; a clean full rebuild through the cache needs ~9 GB free on the cache drive and ~7 GB at the target. It then downloads the official components:
 
-Повторный запуск позволяет заменить учётные данные или оставить сохранённые.
-Ключ при этом остаётся прежним. Чтобы сменить пароль, удалите `key.age`,
-`key.pub` и `secret.age` и запустите скрипт заново.
+- **Qwen Code CLI** — official standalone builds for all three platforms
+- **age** — file encryption (FiloSottile/age releases, sha256-verified)
+- **ungoogled-chromium** — portable builds, no Google services
+- **Qwen3-1.7B GGUF + llama.cpp** — the offline helper kit
 
-## 3. Запуск
-
-Лаунчеры разнесены по двум папкам в корне QWEN — выбираете нужную и свой ОС:
-
-- **`cloud-start/`** — облачный режим (подписка Qwen, нужен интернет; если
-  сети нет, лаунчер подскажет запустить офлайн-помощника из `offline-start`).
-- **`offline-start/`** — офлайн-режим (локальная Qwen3-1.7B, без интернета и
-  без пароля).
-
-| ОС | Облако | Офлайн | Первый раз |
-|---|---|---|---|
-| Linux | `cloud-start/Linux.sh` | `offline-start/Linux.sh` | Dolphin: двойной клик → «Запустить»; Nautilus: правый клик → «Запустить как программу» |
-| macOS | `cloud-start/macOS.command` | `offline-start/macOS.command` | правый клик → «Открыть» (Gatekeeper) |
-| Windows | `cloud-start/Windows.bat` | `offline-start/Windows.bat` | SmartScreen: «Подробнее» → «Выполнить в любом случае» |
-
-Запасной вариант на Linux и macOS: открыть терминал и выполнить
-`sh /путь/к/QWEN/system/start.sh` (облако) или
-`sh /путь/к/QWEN/offline-start/Linux.sh` (офлайн). Аргументы передаются Qwen:
-`sh system/start.sh --help`.
-
-Что происходит при запуске:
-
-1. Определяются ОС и архитектура, выбирается `bin/<платформа>/`.
-2. Создаётся временная папка:
-   - Linux: `/dev/shm`. Если там нельзя запускать программы (noexec) или не
-     хватает места, используется `$XDG_RUNTIME_DIR`, затем `~/.cache` (это диск,
-     скрипт об этом предупредит).
-   - macOS: RAM-диск (`hdiutil attach -nomount ram://…`, без sudo). Если не
-     получилось, папка создаётся в `$TMPDIR`.
-   - Windows: `%TEMP%\pc-qwen-*`. **Это диск, а не RAM.**
-3. `age` спрашивает пароль и расшифровывает `secret.age` (даётся 3 попытки).
-4. Настройки из `defaults/` и учётные данные (если есть) копируются во
-   временную папку; она становится `QWEN_HOME`.
-5. `check-model.mjs` проверяет актуальность модели (см. выше).
-6. Qwen Code запускается в папке `work/` на флешке. Унаследованные от хоста
-   `QWEN*`/`DASHSCOPE*`/`OPENAI*` сбрасываются.
-7. После выхода обновлённые учётные данные (если изменились) шифруются обратно
-   в `secret.age` — пароль для этого не нужен, хватает `key.pub`.
-8. При любом выходе (в том числе Ctrl+C или закрытии окна на Linux/macOS)
-   временная папка удаляется, RAM-диск отключается. Если скрипт убили через
-   `kill -9`, это доделывает сторожевой процесс. При ошибке окно не
-   закрывается, пока не нажмёте Enter.
-
-Подробности по ОС:
-
-- **Linux:** `cloud-start/Linux.sh` запускает `system/open-terminal.sh`. Тот находит терминал
-  (`$TERMINAL`, `xdg-terminal-exec`, `x-terminal-emulator`, ptyxis, kgx,
-  gnome-terminal, konsole, xfce4-terminal, mate-terminal, lxterminal, qterminal,
-  tilix, kitty, alacritty, foot, wezterm, xterm) и открывает в нём `start.sh`.
-  Если терминала нет, появится уведомление с командой для ручного запуска.
-- **macOS:** если Finder пишет, что файл повреждён или от неустановленного
-  разработчика, выполните в Терминале
-  `xattr -dr com.apple.quarantine /Volumes/<флешка>/QWEN`.
-- **Windows:** окно можно закрывать крестиком: скрытый «сторож»
-  `system/cleanup-watch.ps1` (PowerShell) замечает закрытие, завершает Qwen и
-  удаляет временную папку (через 2–5 с). Если сторож не сработал (например,
-  PowerShell запрещён политикой), остатки удалятся при следующем запуске.
-
-## Обновление
-
-При каждом запуске лаунчер сам проверяет и ставит свежий CLI-релиз
-(только свою платформу, с проверкой sha256; замена каталога происходит
-после выхода node-проверки, чтобы не мешали файловые блокировки Windows).
-Отключить: `PC_QWEN_NO_UPDATE=1`. Вручную, как раньше:
-
-```sh
-sh build.sh /путь/к/флешке           # обновит то, что изменилось
-sh build.sh /путь/к/флешке --force   # скачать всё заново
-```
-
-Версии записаны в `QWEN/system/bin/VERSIONS`. Секреты и `work/` скрипт не трогает.
-
-## Офлайн-режим (спасательный круг)
-
-Если интернета нет, лаунчер предлагает запустить **локальную модель
-Qwen3-1.7B** (Q4_K_M, ~1.1 ГБ) через portable **llama.cpp** — без пароля и
-без обращения к `secret.age`. Это аварийный помощник: подсказать команды
-для терминалов, помочь настроить сеть/систему, разобраться с ошибкой.
-
-Как работает:
-- лаунчер быстро проверяет `api.qwen.ai`; сети нет → сообщение «запустите
-  офлайн-помощника из папки `offline-start`». Сам помощник облачный лаунчер
-  **не запускает** — только `offline-start/<ОС>`;
-- `system/offline-chat.mjs` поднимает `llama-server` (модель и бинарники из
-  `offline/`, потоков по числу ядер, максимум 8) и открывает **лёгкий чат** с
-  коротким системным промптом (~150 токенов). Порт выбирается автоматически
-  (8090, при занятости — следующий свободный), чтобы не конфликтовать с
-  другими офлайн-сессиями;
-- при выходе (`exit`, Ctrl+C) сервер гасится, временные файлы удаляются.
-  В чате: `/clear` — сброс истории.
-
-**Почему лёгкий чат, а не Qwen Code:** у Qwen Code агентский системный промпт
-~9300 токенов, и на CPU его чтение (prefill) занимает ~1.5–2 мин на первом
-ответе (на слабом железе ещё дольше). Лёгкий чат читает ~150 токенов → ответ
-за **1–2 с** даже на слабом CPU. Генерация у обоих ~17–20 слов/с.
-
-Расширенный вариант (полный Qwen Code офлайн, с инструментами, но медленный
-первый ответ): `node system/offline-run.mjs <system-dir> <платформа>`.
-
-Вернуться в облако: выйти и запустить облачный лаунчер снова (с интернетом
-он сам пойдёт в облачный режим). В облачном режиме `/model` показывает все
-актуальные модели подписки (`qwen3.8-flash`, `qwen3.8-max`, `qwen4-max`).
-
-Ограничения (честно):
-- 1.7B — подсказчик, не агент: команды проверяйте глазами, модель может
-  ошибаться; для серьёзной работы используйте облачный max;
-- на CPU скорость зависит от железа (на N100 ~15–20 слов/с, на слабом
-  старом CPU медленнее); режим «думания» Qwen3 отключён для скорости;
-- модель — статичный файл, сама не обновляется (в отличие от клиента).
-
-Настройки: `PC_OFFLINE_PORT` (порт сервера, по умолчанию 8090). Состав:
-`offline/models/Qwen3-1.7B-Q4_K_M.gguf` + `offline/bin/<платформа>/`
-(llama.cpp b12480, CPU-сборки). Занимает ~1.2 ГБ.
-
-## Портативный браузер для входа
-
-Вход в подписку — OAuth Device Flow: Qwen показывает ссылку, ты входишь в
-браузере, токены приходят в CLI и хранятся в `secret.age` на флешке. **Повторный
-вход обычно не нужен**: access-токен обновляется автоматически по refresh-токену
-(портативный bearer-токен, не привязан к ПК). Вошёл один раз на своём устройстве
-— работаешь на любом другом. Повторный вход требуется, только если refresh-токен
-отозван/протух (смена пароля, завершение сессий, долгий простой) или это первый
-запуск. Несколько активных копий флешки с одним входом могут разойтись
-(refresh-токен ротируется) — лучше одна основная флешка.
-
-Чтобы при входе **cookies не оставались на чужом ПК**, используется портативный
-**ungoogled-chromium** (без сервисов Google) прямо с флешки:
-
-- профиль браузера живёт **в RAM** во время работы и сохраняется на флешку
-  **зашифрованным** в `system/browser-profile.age` (age, ключ `key.pub`).
-  Cookies только на флешке и без пароля не читаются, на хост ничего не пишется.
-  RAM нужен потому, что exFAT не хранит симлинк `SingletonLock`;
-- **Linux/macOS**: Qwen сам открывает ссылку входа в этом браузере через хук
-  `BROWSER` (`system/browser-open.sh`). Ключ расшифровки профиля передаётся из
-  `start.sh` (пароль уже введён при старте) — повторный промпт не нужен;
-- **Windows**: Qwen игнорирует `BROWSER`, поэтому ставится `NO_BROWSER=1` —
-  ссылка показывается в терминале; открой `browser-start/Windows.bat` и вставь
-  ссылку туда (на Windows временная папка на диске, удаляется при выходе —
-  тот же компромисс, что и для секретов);
-- `browser-start/<ОС>` — открыть браузер вручную. Рядом остаётся терминал со
-  статусом (профиль в RAM, cookies на флешку); его можно свернуть. Если есть
-  зашифрованный профиль — короткий промпт пароля для разблокировки;
-- загрузка/обновление браузера: `sh system/get-browser.sh [платформа]`
-  (Linux strip + locales ru/en; Windows locales ru/en; macOS подписан и
-  нотаризован — не модифицируется). Состав: `system/browser/<платформа>/`.
-  **macOS** лежит как `macos-arm64.tar.gz` (внутри .app симлинки, которые exFAT
-  не хранит) — `browser-open.sh` распаковывает его при старте (~2 с).
-  Платформы: linux-x64, windows-x64, macos-arm64 (Apple Silicon); Intel Mac
-  (macos-x64) не поддерживается.
-
-Профиль на флешке **зашифрован** (`browser-profile.age`): при потере флешки
-cookies без пароля не прочитать. Расшифровка — тем же ключом, что и `secret.age`.
-
-## Что защищено, а что нет
-
-Защищено:
-
-- Флешка без пароля бесполезна: учётные данные хранятся только в `secret.age`,
-  а ключ к нему (`key.age`) зашифрован паролем (age, scrypt).
-- На хосте после выхода не остаётся ни входа, ни истории, ни настроек.
-
-Не защищено:
-
-- **Во время работы токены находятся в памяти хоста** и во временной папке.
-  Администратор или вредоносная программа на хосте могут их прочитать.
-  Запускайте только на компьютерах, которым доверяете.
-- **На Windows временные файлы лежат на диске** (`%TEMP%`). После удаления их
-  теоретически можно восстановить. На Linux при переходе на `~/.cache` то же
-  самое. Данные из `/dev/shm` могут попасть в swap.
-- Ввод с клавиатуры, в том числе пароль, видит кейлоггер на хосте.
-- Файлы, которые вы сохраняете в `work/`, не шифруются.
-
-## Если флешка потеряна
-
-1. Смените пароль аккаунта Qwen и завершите активные сессии в настройках
-   аккаунта на qwen.ai — украденные refresh-токены перестанут действовать.
-2. Если пароль от `key.age` был слабым, считайте учётные данные
-   скомпрометированными и выполните пункт 1.
-
-## Проверка
-
-После сборки и создания секретов:
-
-- [ ] `sh system/start.sh` спрашивает пароль, при неверном пароле пишет «Неверный пароль».
-- [ ] Выводится строка `модель актуальна: qwen4-max` (или «модель обновлена»),
-      и Qwen Code стартует без онбординга.
-- [ ] `/auth` не требуется, если учётные данные были положены в секрет.
-- [ ] После выхода нет временной папки (`ls -d /dev/shm/pc-qwen.*`).
-
-## Структура
-
-Исходники:
+From a local repository checkout, for development or automation:
 
 ```
-portable-qwen-code/
-├── README.md
-├── PROJECT.md            контекст проекта
-├── .gitignore
-├── build.sh              скачивает сборки и раскладывает на флешку (и обновляет)
-├── cloud-start/          облачные лаунчеры (Linux.sh, macOS.command, Windows.bat)
-├── offline-start/        офлайн-лаунчеры (те же три ОС)
-├── browser-start/        лаунчеры портативного браузера (те же три ОС)
-└── system/               скрипты и настройки (копируются в QWEN/system/)
-    ├── start.sh          Linux и macOS, основная логика
-    ├── open-terminal.sh  Linux: находит терминал и запускает в нём start.sh
-    ├── cleanup-watch.ps1 Windows: уборка при закрытии окна крестиком
-    ├── init-secret.sh    создание секретов (Linux, интерактивно)
-    ├── check-model.mjs   проверка актуальности модели (общая для всех ОС)
-    ├── update-client.mjs автообновление клиента при запуске (общий для всех ОС)
-    ├── offline-chat.mjs  офлайн: лёгкий быстрый чат
-    ├── offline-run.mjs   офлайн: полный Qwen Code
-    ├── browser-open.sh   Linux/macOS: браузер, профиль в RAM → browser-profile.age
-    ├── browser-open.ps1  Windows: то же
-    ├── get-browser.sh    загрузка/обновление портативного браузера
-    ├── get-offline.sh    загрузка офлайн-кита (модель + llama.cpp)
-    └── defaults/
-        └── settings.json подписка, модель, автообновление выкл., protections
+sh 5_setup/install-qwen-portable.sh /media/usb --lang en
 ```
 
-На флешке (результат `build.sh` и `init-secret.sh`):
+Re-running it **updates** an existing folder; secrets and `9_work/` are never touched.
+
+Run it from a terminal in that folder. On exFAT the executable bit is not stored, so if the shell refuses to run the file directly, prefix the command with sh.
+
+### 2. Create your secrets (once, on Linux)
 
 ```
-QWEN/
-├── cloud-start/          облачные лаунчеры (подписка, интернет)
-│   ├── Windows.bat
-│   ├── Linux.sh
-│   └── macOS.command
-├── offline-start/        офлайн-лаунчеры (локальная Qwen3-1.7B, без пароля)
-│   ├── Windows.bat
-│   ├── Linux.sh
-│   └── macOS.command
-├── browser-start/        открыть портативный браузер вручную (cookies на флешке)
-│   ├── Windows.bat
-│   ├── Linux.sh
-│   └── macOS.command
-├── offline/              офлайн-кит
-│   ├── models/           Qwen3-1.7B-Q4_K_M.gguf
-│   └── bin/<платформа>/  llama.cpp (llama-server + библиотеки)
-├── README.md
-├── work/                 рабочая папка Qwen (ваши файлы)
-└── system/               служебное, руками трогать не нужно
-    ├── bin/
-    │   ├── linux-x64/    qwen-code/ (со своим Node), age, age-keygen
-    │   ├── windows-x64/  qwen-code/, age.exe, age-keygen.exe
-    │   ├── macos-arm64/  qwen-code/, age, age-keygen (Apple Silicon)
-    │   └── VERSIONS
-    ├── defaults/
-    ├── secret.age        учётные данные подписки (зашифровано)
-    ├── key.age, key.pub  ключ age (key.age защищён паролем)
-    ├── init-secret.sh    создание/смена секретов
-    ├── check-model.mjs   актуальность модели
-    ├── update-client.mjs автообновление клиента при запуске
-    ├── offline-run.mjs   офлайн: полный Qwen Code (медленный prefill)
-    ├── offline-chat.mjs  офлайн: лёгкий быстрый чат (по умолчанию)
-    ├── browser/<платформа>/  портативный ungoogled-chromium (macOS — tar.gz)
-    ├── browser-open.sh   Linux/macOS: браузер, профиль в RAM → browser-profile.age
-    ├── browser-open.ps1  Windows: то же
-    ├── browser-profile.age  cookies браузера (на флешке, зашифровано)
-    ├── get-browser.sh    загрузка/обновление портативного браузера
-    ├── start.sh          общая логика Linux/macOS (облако)
-    ├── open-terminal.sh
-    └── cleanup-watch.ps1 Windows: уборка при закрытии окна крестиком
+sh QWEN/8_system/init-secret.sh
 ```
+
+This creates an age key pair protected by your password. You can import an existing Qwen login or sign in later with `/auth` — the login is saved back to the drive automatically on exit.
+
+### 3. Run it on any computer
+
+Open the drive, go into `2_cloud-start/` and double-click the file for your OS. A terminal window opens, you type your password once — Qwen Code starts in `9_work/`.
+
+## Per-OS instructions
+
+### Windows 10 / 11 (x64)
+
+1. Open the drive in Explorer, enter `2_cloud-start\`.
+2. Double-click **Windows.bat**. A console window opens — no installation, no prompts.
+3. Type your password when asked. Qwen Code runs from the drive.
+4. When finished, close the window normally or with the X button.
+
+Notes:
+
+- Requires Windows 10 1803+ (the built-in `tar.exe` and `curl.exe` are used).
+- Sign-in: Windows ignores the browser hook, so Qwen prints the auth link in the console. Open `1_browser-start\Windows.bat` and paste the link there — cookies stay on the drive.
+- Offline helper: `3_offline-start\Windows.bat`.
+- If SmartScreen ever appears (only for files downloaded from the internet, not from a local drive): *More info → Run anyway*.
+
+### macOS (Apple Silicon)
+
+1. Open the drive in Finder, enter `2_cloud-start/`.
+2. Double-click **macOS.command**. Terminal opens and asks for your password.
+3. Follow the launcher prompts.
+
+Notes:
+
+- Apple Silicon only (arm64). Intel Macs are not supported.
+- Sign-in links open in the portable browser automatically.
+- Offline helper: `3_offline-start/macOS.command`.
+- If Gatekeeper blocks the first launch: right-click the file → *Open*. If Finder claims the file is damaged, run once in Terminal:
+
+```
+xattr -dr com.apple.quarantine /Volumes/<drive>/QWEN
+```
+
+### Linux (x86_64, glibc)
+
+1. Open the drive in your file manager, enter `2_cloud-start/`.
+2. Double-click **Linux.sh**. Nautilus: right-click → *Run as a Program*. Dolphin: *Run*.
+3. A terminal opens; if none is found, a notification shows the command to run manually.
+
+Notes:
+
+- Alpine/musl is not supported — glibc is required.
+- Sign-in links open in the portable browser automatically.
+- Offline helper: `3_offline-start/Linux.sh`.
+
+## No internet? Use the offline helper
+
+The cloud launcher checks connectivity first. If the network is down it **does not start the helper automatically** — it prints a hint and waits, because loading a local model can take a while and the window would look frozen.
+
+Start it yourself from `3_offline-start/` (double-click the file for your OS). It runs a local **Qwen3-1.7B** through llama.cpp on CPU: no password, no secrets, no network.
+
+The launchers start a lightweight terminal chat (`offline-chat.mjs`) with a short
+system prompt: answers take 1–2 s even on a weak CPU. Commands: `exit`, `/clear`.
+The folder also contains `offline-run.mjs`, the full Qwen Code CLI against the
+local server with all tools available. It is not started by the standard
+launchers; its first answer takes minutes on CPU because of the ~9300-token
+agent prompt.
+
+To return to the cloud: exit and start `2_cloud-start/` again with the network up.
+
+Honest limits: 1.7B is a hint-giver, not an agent — check its commands yourself; speed depends on the CPU (~15–20 words/s on an N100).
+
+## Data protection
+
+Sign-in data, keys and the portable browser profile are stored encrypted on the
+drive. They cannot be used without your password. A strong password is essential.
+Files you save in `9_work/` are not encrypted: they are ordinary working projects.
+
+## Languages
+
+Two different things, deliberately kept apart:
+
+| | Languages |
+|---|---|
+| **Launcher interface** (installer, messages, offline chat prompts) | English, Russian |
+| **Model replies** | any language you write in |
+
+Pick the interface language during installation, or change it later: open `6_language/` and double-click **English** or **Russian** (or the `.sh` / `.command` file on Linux / macOS). The choice is written to `8_system/lang.conf`; the README files switch immediately, and the new language applies to each launcher and to Qwen Code on the next start — no questions, no confirmations.
+
+The offline model answers in the interface language by default and switches to whatever language you type in.
+
+| System | English | Russian |
+|---|---|---|
+| Linux | `6_language/English.sh` | `6_language/Russian.sh` |
+| macOS | `6_language/English.command` | `6_language/Russian.command` |
+| Windows | `6_language/English.bat` | `6_language/Russian.bat` |
+
+From a terminal: `sh 8_system/set-lang.sh en` or `sh 8_system/set-lang.sh ru`.
+
+The switch also sets the Qwen Code interface language, the language of model
+replies, and the language of the root README and the README files in the project
+sections. The chat.qwen.ai website keeps its own language in your Qwen account
+settings — change it there once if you need it different.
+
+## About the "Extensions changed on disk" notice
+
+On start Qwen Code may print one line:
+
+    Extensions changed on disk. Run /reload-plugins to apply updates.
+
+This is harmless and expected on a portable drive. The client compares file
+timestamps, and exFAT stores them with a two-second granularity, so the check
+reports a change even when nothing changed. No extensions are installed.
+
+Ignore it, or type `/reload-plugins` once to clear the line. We deliberately do
+not patch the official client to silence it: the only built-in way disables the
+whole plugin watcher (`--bare` / `--safe-mode`), which would remove useful
+functionality. Keeping the client untouched matters more than hiding one line.
+
+## Updating
+
+- **Client**: checked against GitHub releases on every start, sha256-verified, replaced atomically. Disable with `PC_QWEN_NO_UPDATE=1`.
+- **Model name**: refreshed from the live model list (`check-model.mjs`).
+- **Everything else**: open `QWEN/5_setup/` on the drive and run the installer for your OS — no path needed, it updates that folder in place. Only components whose version changed are fetched. Add `--force` to re-download everything.
+
+Versions are recorded in `QWEN/8_system/bin/VERSIONS`.
+
+## Uninstall
+
+Nothing was installed on the host, so removing the folder is enough:
+
+Open `QWEN/5_setup/` and run the remover for your OS (`sh uninstall-qwen-portable.sh`
+on Linux/macOS, double-click `uninstall-qwen-portable.bat` on Windows). It finds
+the folder itself.
+
+It offers to back up your encrypted secrets and `9_work/` first, then asks for an explicit `YES`. On Windows double-click `uninstall-qwen-portable.bat`.
+
+## Requirements
+
+| Platform | Notes |
+|---|---|
+| Linux x86_64 | glibc 2.34 or newer (Alpine/musl not supported) |
+| Windows 10 1803+ / 11 x64 | ARM64 works through x64 emulation |
+| macOS arm64 | Apple Silicon only |
+| Drive | ~4 GB for the finished build; for archive rebuilds ~9 GB free on the cache drive and ~7 GB at the target; exFAT recommended for cross-platform use |
+| Account | Qwen subscription (sign in with `/auth`) |
+
+## License
+
+MIT License. Copyright (c) 2026 shah-man.
+
+Qwen Code, llama.cpp, age and ungoogled-chromium are downloaded from their official sources and remain under their own licences.

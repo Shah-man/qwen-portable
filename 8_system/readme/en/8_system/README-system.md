@@ -1,0 +1,36 @@
+# System files and runtimes
+
+This is the service folder of the portable project. Do not launch the scripts
+here directly for normal use: use `2_cloud-start/`, `3_offline-start/`,
+`1_browser-start/`, or `6_language/`. Do not delete or edit files in this folder
+unless you are changing the project itself.
+
+## Important contents
+
+| Item | Purpose |
+|---|---|
+| `start.sh` | Cloud launcher logic for Linux and macOS. |
+| `offline-chat.mjs` | Fast local chat against the bundled llama.cpp server. |
+| `offline-run.mjs` | Full Qwen Code CLI against the local server; not started by the standard launchers. |
+| `check-model.mjs`, `update-client.mjs` | Model name and Qwen client updates on start. |
+| `set-lang.sh`, `set-lang.mjs` | Switch language: config, Qwen settings, and generated READMEs. |
+| `6_language` messages (`i18n.sh`, `i18n.mjs`, `messages.tsv`) | Shared English/Russian catalogue for launchers and Node scripts. |
+| `say.mjs`, `say.ps1` | Print localized messages for the Windows `.bat` wrappers; the PowerShell version is the fallback when Node is unavailable. |
+| `browser-open.sh`, `browser-open.ps1`, `cleanup-watch.ps1` | Portable browser and Windows temp cleanup helpers. |
+| `defaults/settings.json` | Starting Qwen configuration copied to a temporary QWEN_HOME on launch. |
+| `lib/` | Shared Node helpers used by installer scripts. |
+| `readme/en/`, `readme/ru/` | Source translations of the root `README.md` and named section guides `README-<folder>.md` (for example, `README-secrets.md`). The language switcher generates the active files from them. |
+| `bin/` | Bundled Qwen Code with Node and age binaries for Linux, Windows and macOS. |
+| `browser/` | Portable Chromium; macOS is stored as `macos-arm64.tar.gz` to preserve its symlinks. |
+
+## Secrets and private data
+
+`secret.age`, `key.age`, `key.pub` and `browser-profile.age` belong to this
+drive. Never copy them into repositories, chats, or public archives. The private
+key and login archive are encrypted with the passphrase you entered at launch;
+the portable browser profile is encrypted with `key.pub`. Wipe/remove them only
+when you intend to reset access. Keep backups of `9_work/` and encrypted secrets
+separately if needed.
+
+When editing documentation, change both files under `8_system/readme/en/` and
+`8_system/readme/ru/`, then run the language switcher for the language you use.
