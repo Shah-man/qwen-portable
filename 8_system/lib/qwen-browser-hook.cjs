@@ -1,0 +1,78 @@
+'use strict';
+// Windows-only preload used by 2_cloud-start/Windows.bat. Original Qwen Code
+// ignores BROWSER on win32 and opens authorization URLs with
+// `powershell.exe -Command "Start-Process '<url>'"`. Redirect only that call
+// to our portable browser without editing Qwen's files.
+const cp = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+const { syncBuiltinESMExports } = require('node:module');
+const { promisify } = require('node:util');
+
+const root = path.resolve(__dirname, '..');          // 8_system/
+const browserScript = path.join(root, 'browser-open.ps1');
+const originalExecFile = cp.execFile;
+const originalSpawn = cp.spawn;
+
+// Do not leak our preload into browser-open.ps1/age, Qwen tools or subagents.
+delete process.env.NODE_OPTIONS;
+
+function portableUrlFromPowerShell(file, args) {
+    if (!/^(?:.*[\\/])?powershell(?:\.exe)?$/i.test(String(file).trim())) return '';
+    if (!Array.isArray(args)) return '';
+    const i = args.findIndex((a) => /^-(?:command|c)$/i.test(String(a)));
+    if (i < 0) return '';
+    const command = String(args[i + 1] || '').trim();
+    const m = /^Start-Process\s+'((?:[^']|'')+)'\s*$/i.exec(command);
+    if (!m) return '';
+    try {
+        const url = new URL(m[1].replace(/''/g, "'"));
+        return (url.protocol === 'https:' || url.protocol === 'http:') ? url.href : '';
+    } catch { return ''; }
+}
+
+function openPortable(url) {
+    // Deterministic test seam: record the redirected URL without opening a UI.
+    if (process.env.PC_QWEN_BROWSER_HOOK_DRYRUN === '1') {
+        if (process.env.PC_QWEN_BROWSER_HOOK_LOG) {
+            fs.appendFileSync(process.env.PC_QWEN_BROWSER_HOOK_LOG, url + '\n');
+        }
+        return;
+    }
+    const systemRoot = process.env.SystemRoot || process.env.windir || 'C:\\Windows';
+    const powershell = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
+    // A new PowerShell window makes the age passphrase prompt and our browser
+    // status messages visible while Qwen keeps its own interactive terminal.
+    const child = originalSpawn(powershell, [
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', browserScript, '-Url', url,
+    ], { detached: true, stdio: 'ignore', windowsHide: false });
+    child.on('error', () => {});
+    child.unref();
+}
+
+cp.execFile = function portableBrowserExecFile(file, args, options, callback) {
+    if (typeof options === 'function') { callback = options; options = undefined; }
+    if (typeof args === 'function') { callback = args; args = undefined; }
+    const url = portableUrlFromPowerShell(file, args);
+    if (!url) return originalExecFile.apply(this, arguments);
+    let error = null;
+    try { openPortable(url); } catch (e) { error = e; }
+    if (typeof callback === 'function') {
+        if (error) process.nextTick(callback, error);
+        else process.nextTick(callback, null, '', '');
+    }
+    return undefined;
+};
+// Preserve the normal util.promisify(execFile) result shape for every other
+// caller in Qwen: { stdout, stderr } instead of just stdout.
+cp.execFile[promisify.custom] = function portableBrowserExecFileAsync(...args) {
+    return new Promise((resolve, reject) => {
+        cp.execFile(...args, (error, stdout, stderr) => {
+            if (error) reject(error);
+            else resolve({ stdout, stderr });
+        });
+    });
+};
+// openBrowserSecurely imports the named ESM binding `execFile` and promisifies
+// it after this preload has run; expose the patched CommonJS function to it.
+syncBuiltinESMExports();

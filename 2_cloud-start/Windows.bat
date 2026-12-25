@@ -163,17 +163,24 @@ rem ------------------------------------------------------------ model check
 rem ------------------------------------------------------------ environment
 set "QWEN_HOME=%T%\config"
 set "QWEN_RUNTIME_DIR=%T%\runtime"
-rem Windows ignores the BROWSER hook, so suppress the host browser: Qwen shows
-rem the auth link in the terminal; open it in 1_browser-start\Windows.bat (the
-rem portable browser, cookies on the USB). Only when the browser is present.
-if exist "%ROOT%\browser\windows-x64\chrome.exe" set "NO_BROWSER=1"
-if defined NO_BROWSER "%NODE%" "%ROOT%\say.mjs" win_login_browser_hint
+rem Qwen ignores BROWSER on Windows. Preload our narrow hook that redirects
+rem only PowerShell Start-Process auth URLs to the portable Chromium.
+if not exist "%ROOT%\browser\windows-x64\chrome.exe" goto :after_browser_hook
+if not exist "%ROOT%\lib\qwen-browser-hook.cjs" goto :after_browser_hook
+set "PC_USE_PORTABLE_HOOK=1"
+"%NODE%" "%ROOT%\say.mjs" win_login_browser_hint
+:after_browser_hook
 
 rem ------------------------------------------------------------ run
 "%NODE%" "%ROOT%\say.mjs" win_starting "%WK%"
 echo.
 pushd "%WK%"
-call "%QWEN%\bin\qwen.cmd" %*
+set "QWEN_CODE_LAUNCHER_PATH=%QWEN%\bin\qwen.cmd"
+if defined PC_USE_PORTABLE_HOOK (
+    "%NODE%" --require "%ROOT%\lib\qwen-browser-hook.cjs" "%QWEN%\lib\cli-entry.js" %*
+) else (
+    call "%QWEN%\bin\qwen.cmd" %*
+)
 set "RC=%ERRORLEVEL%"
 popd
 

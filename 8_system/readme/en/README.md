@@ -134,7 +134,7 @@ To launch without a terminal, use the launchers in `5_setup/backup`: `backup-Win
 
 ### Qwen Code in the cloud
 
-The launcher in `2_cloud-start/` starts the official Qwen Code CLI. It needs the internet and a Qwen subscription. The agent can work with files, commands and projects in `9_work/`. On Linux and macOS the portable browser opens automatically for signing in. On Windows Qwen prints the sign-in link in the terminal: start `1_browser-start\Windows.bat`, keep that window open, and paste the link into the portable browser. Keep the Qwen window open until you finish. Reasoning effort defaults to `low`; change it for the current launch with `/effort medium`, `/effort high` and similar values.
+The launcher in `2_cloud-start/` starts the official Qwen Code CLI. It needs the internet and a Qwen subscription. The agent can work with files, commands and projects in `9_work/`. When authorization is needed, the portable browser opens automatically on all three systems. Keep the Qwen window open until you finish. Reasoning effort defaults to `low`; change it for the current launch with `/effort medium`, `/effort high` and similar values.
 
 If there is no internet, the cloud launcher suggests starting the offline assistant manually from `3_offline-start/`.
 

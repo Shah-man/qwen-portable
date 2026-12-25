@@ -7,10 +7,9 @@ the drive or in temporary storage; the profile is saved encrypted to
 
 ## How to open
 
-- **Windows:** run `Windows.bat`. Windows does not pass Qwen's sign-in link to the
-  browser automatically. Start cloud Qwen first, copy the sign-in link from its
-  console, run `Windows.bat`, and paste the link into the address bar of the
-  opened portable browser.
+- **Windows:** run `Windows.bat`. You can also start cloud Qwen: when it needs
+  authorization, the launcher opens this portable browser automatically with
+  the sign-in link.
 - **Linux:** run `Linux.sh`. When cloud Qwen opens a sign-in link, this browser is
   started automatically.
 - **macOS:** run `macOS.command`. When cloud Qwen opens a sign-in link, this browser
