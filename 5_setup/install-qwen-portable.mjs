@@ -8,7 +8,8 @@
 // Secrets (secret.age, key.age, key.pub) and 9_work/ are never touched.
 import { existsSync, mkdirSync, statSync, readFileSync, writeFileSync,
          readdirSync, rmSync, renameSync, copyFileSync, chmodSync, cpSync,
-         symlinkSync, readlinkSync, lstatSync, createReadStream, createWriteStream, statfsSync } from 'node:fs';
+         symlinkSync, readlinkSync, lstatSync, createReadStream, createWriteStream, statfsSync,
+         accessSync, constants as fsConstants } from 'node:fs';
 import { promises as fsp } from 'node:fs';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
@@ -304,19 +305,33 @@ if (!target && BUILT) {
     } else {
         if (!LANG) await askLanguage();
         if (!process.stdin.isTTY) die(msg('inst_give_path', path.sep));
-        const roots = destinationRoots().slice(0, 9);
-        if (!roots.length) die(msg('inst_give_path', path.sep));
-        process.stdout.write('\n  ' + msg('inst_not_found') + '\n  ' + msg('inst_choose_drive') + '\n');
-        roots.forEach((r, i) => {
-            const free = freeGigabytes(r);
-            process.stdout.write('    ' + (i + 1) + ') ' + r +
-                (free ? '  —  ' + free + ' ' + msg('inst_gb_free') : '') + '\n');
-        });
-        process.stdout.write('\n\x1b[32m    >\x1b[0m');
-        const ch = await readRawChoice('123456789');
-        if (!ch || !roots[Number(ch) - 1]) die(msg('inst_bad_choice'));
-        process.stdout.write('\x1b[32m' + ch + '\x1b[0m\n');
-        TARGET_TOP = path.join(roots[Number(ch) - 1], 'QWEN');
+        // npx keeps the caller's working directory. With no existing QWEN
+        // nearby, install into that directory (cwd/QWEN) just like a regular
+        // project installer. Never use the unpacked npm package directory as
+        // the target, and fall back to the drive picker if cwd is read-only.
+        const cwd = path.resolve(process.cwd());
+        const srcAbs = path.resolve(SRC);
+        let useCwd = false;
+        if (cwd !== srcAbs && !cwd.startsWith(srcAbs + path.sep)) {
+            try { accessSync(cwd, fsConstants.W_OK); useCwd = true; } catch {}
+        }
+        if (useCwd) {
+            TARGET_TOP = path.join(cwd, 'QWEN');
+        } else {
+            const roots = destinationRoots().slice(0, 9);
+            if (!roots.length) die(msg('inst_give_path', path.sep));
+            process.stdout.write('\n  ' + msg('inst_not_found') + '\n  ' + msg('inst_choose_drive') + '\n');
+            roots.forEach((r, i) => {
+                const free = freeGigabytes(r);
+                process.stdout.write('    ' + (i + 1) + ') ' + r +
+                    (free ? '  —  ' + free + ' ' + msg('inst_gb_free') : '') + '\n');
+            });
+            process.stdout.write('\n\x1b[32m    >\x1b[0m');
+            const ch = await readRawChoice('123456789');
+            if (!ch || !roots[Number(ch) - 1]) die(msg('inst_bad_choice'));
+            process.stdout.write('\x1b[32m' + ch + '\x1b[0m\n');
+            TARGET_TOP = path.join(roots[Number(ch) - 1], 'QWEN');
+        }
     }
 }
 const TARGET_SYS = path.join(TARGET_TOP, '8_system');

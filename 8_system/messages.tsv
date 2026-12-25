@@ -174,6 +174,8 @@ br_title	en	== Portable Qwen browser (ungoogled-chromium) ==
 br_title	ru	== Портативный браузер Qwen (ungoogled-chromium) ==
 br_ram_cookies	en	   profile in RAM; cookies are saved to the drive (encrypted).
 br_ram_cookies	ru	   профиль в RAM; cookies сохраняются на флешку (зашифровано).
+br_windows_temp	en	   temporary profile is on disk (%TEMP%); cookies are saved to the drive encrypted and the temp profile is deleted on exit.
+br_windows_temp	ru	   временный профиль на диске (%TEMP%); cookies сохраняются на флешку зашифровано, временный профиль удаляется при выходе.
 br_restored	en	   profile restored from the drive - you are already signed in.
 br_restored	ru	   профиль восстановлен с флешки — ты уже в аккаунте.
 br_new_profile	en	   new profile - sign in to your account (Continue with Google).
@@ -526,6 +528,8 @@ win_no_login	en	    No login in the secret: run /auth inside Qwen on the first s
 win_no_login	ru	    В секретах нет входа: при первом запуске выполните /auth внутри Qwen.
 win_login_autosave	en	    The login is saved back to secret.age automatically on exit.
 win_login_autosave	ru	    Вход будет автоматически сохранён обратно в secret.age при выходе.
+win_login_browser_hint	en	==> Sign-in: Qwen will show the link in this window. Open 1_browser-start\Windows.bat, keep that browser window open, and paste the link into the portable browser. Do not close this Qwen window until you finish.
+win_login_browser_hint	ru	==> Вход: Qwen покажет ссылку в этом окне. Откройте 1_browser-start\Windows.bat, не закрывайте окно браузера и вставьте ссылку в портативный браузер. Не закрывайте это окно Qwen до завершения работы.
 win_model_check	en	==> Checking that the model is up to date
 win_model_check	ru	==> Проверка актуальности модели
 win_starting	en	==> Starting Qwen Code in "{0}"

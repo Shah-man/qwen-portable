@@ -167,6 +167,7 @@ rem Windows ignores the BROWSER hook, so suppress the host browser: Qwen shows
 rem the auth link in the terminal; open it in 1_browser-start\Windows.bat (the
 rem portable browser, cookies on the USB). Only when the browser is present.
 if exist "%ROOT%\browser\windows-x64\chrome.exe" set "NO_BROWSER=1"
+if defined NO_BROWSER "%NODE%" "%ROOT%\say.mjs" win_login_browser_hint
 
 rem ------------------------------------------------------------ run
 "%NODE%" "%ROOT%\say.mjs" win_starting "%WK%"

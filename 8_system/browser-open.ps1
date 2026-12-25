@@ -7,7 +7,16 @@ param([string]$Url = "https://chat.qwen.ai")
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Chrome = Join-Path $Root "browser\windows-x64\chrome.exe"
 $Age = Join-Path $Root "bin\windows-x64\age.exe"
+$Node = Join-Path $Root "bin\windows-x64\qwen-code\node\node.exe"
+$Say = Join-Path $Root "say.mjs"
+function Show-Msg([string]$Key) {
+    if ((Test-Path -LiteralPath $Node) -and (Test-Path -LiteralPath $Say)) {
+        & $Node $Say $Key
+    }
+}
 if (-not (Test-Path $Chrome)) { Write-Host "browser not found: $Chrome (run install-qwen-portable.bat)"; exit 1 }
+Show-Msg 'br_title'
+Show-Msg 'br_windows_temp'
 
 $T = Join-Path $env:TEMP ("pc-browser-" + [guid]::NewGuid().ToString("N"))
 $Prof = Join-Path $T "profile"
@@ -15,6 +24,7 @@ New-Item -ItemType Directory -Force -Path $Prof | Out-Null
 $Enc = Join-Path $Root "browser-profile.age"
 $KeyAge = Join-Path $Root "key.age"
 $KeyPub = Join-Path $Root "key.pub"
+$Restored = $false
 try {
     # Restore encrypted profile: unlock the age key (password prompt), then decrypt.
     if ((Test-Path $Enc) -and (Test-Path $KeyAge)) {
@@ -23,17 +33,23 @@ try {
         if (Test-Path $Id) {
             $PTar = Join-Path $T "profile.tar"
             & $Age -d -i $Id -o $PTar $Enc 2>$null
-            if (Test-Path $PTar) { & tar.exe -xf $PTar -C $Prof 2>$null }
+            if (Test-Path $PTar) {
+                & tar.exe -xf $PTar -C $Prof 2>$null
+                $Restored = $true
+            }
             Remove-Item $Id, $PTar -Force -ErrorAction SilentlyContinue
         }
     }
     # UI language follows the launcher choice (8_system/lang.conf).
 $Lang = "en"; $Loc = "en-US"
 $Conf = Join-Path $Root "lang.conf"
-if (Test-Path $Conf) {
-    if ((Get-Content -LiteralPath $Conf -Raw) -match 'LANG=ru') { $Lang = "ru"; $Loc = "ru-RU" }
-}
-$cargs = @(
+    if (Test-Path $Conf) {
+        if ((Get-Content -LiteralPath $Conf -Raw) -match 'LANG=ru') { $Lang = "ru"; $Loc = "ru-RU" }
+    }
+    if ($Restored) { Show-Msg 'br_restored' } else { Show-Msg 'br_new_profile' }
+    Show-Msg 'br_close_saves'
+    Show-Msg 'br_minimize'
+    $cargs = @(
         "--user-data-dir=$Prof",
         "--no-first-run", "--no-default-browser-check",
         "--disable-sync", "--disable-background-networking",
@@ -56,3 +72,4 @@ $cargs = @(
 } finally {
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
 }
+Show-Msg 'br_closed'
