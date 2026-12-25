@@ -48,7 +48,7 @@ $Conf = Join-Path $Root "lang.conf"
     }
     if ($Restored) { Show-Msg 'br_restored' } else { Show-Msg 'br_new_profile' }
     Show-Msg 'br_close_saves'
-    Show-Msg 'br_minimize'
+    Show-Msg 'br_windows_minimize'
     $cargs = @(
         "--user-data-dir=$Prof",
         "--no-first-run", "--no-default-browser-check",
@@ -72,4 +72,3 @@ $Conf = Join-Path $Root "lang.conf"
 } finally {
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
 }
-Show-Msg 'br_closed'
