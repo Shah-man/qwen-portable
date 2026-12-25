@@ -580,7 +580,9 @@ function runTarAsync(args) {
 async function shipStagedToTarget(stagedRoot, finalRoot) {
     if (!existsSync(stagedRoot)) return;
     const parent = path.dirname(finalRoot);
-    mkdirSync(parent, { recursive: true });
+    // On Windows mkdirSync('D:\\', { recursive: true }) throws EPERM even
+    // though the drive root already exists. Only create a missing parent.
+    if (!existsSync(parent)) mkdirSync(parent, { recursive: true });
 
     const bundleName = 'qwen-transfer-' + Date.now() + '.tar';
     const localBundle = path.join(WORK, bundleName);
@@ -672,7 +674,8 @@ async function shipStagedToTarget(stagedRoot, finalRoot) {
 // Copy the transfer archive without blocking timers that draw its progress.
 // Data goes to a .part file first and is renamed into place only when complete.
 async function copyFileInBackground(src, dst) {
-    mkdirSync(path.dirname(dst), { recursive: true });
+    const dstParent = path.dirname(dst);
+    if (!existsSync(dstParent)) mkdirSync(dstParent, { recursive: true });
     const part = dst + '.part';
     rmSync(part, { force: true });
     try {
