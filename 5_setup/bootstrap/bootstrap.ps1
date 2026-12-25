@@ -1,7 +1,7 @@
-﻿# bootstrap.ps1 - fallback entry point for Windows when Node.js is absent.
+# bootstrap.ps1 - fallback entry point for Windows when Node.js is absent.
 # Downloads a fresh source snapshot and runs the normal PowerShell bootstrap.
 # Intended use (PowerShell):
-#   irm https://gitverse.ru/shah-man/qwen-portable/raw/master/5_setup/bootstrap/bootstrap.ps1 | iex
+#   irm https://gitverse.ru/api/repos/shah-man/qwen-portable/raw/branch/master/5_setup/bootstrap/bootstrap.ps1 | iex
 # Optional arguments when saved to a file:
 #   powershell -ExecutionPolicy Bypass -File bootstrap.ps1 D:\ --lang ru
 param(
@@ -9,7 +9,7 @@ param(
     [string[]]$QwenArgs
 )
 $ErrorActionPreference = 'Stop'
-$ArchiveUrl = if ($env:QWEN_ARCHIVE_URL) { $env:QWEN_ARCHIVE_URL } else { 'https://gitverse.ru/shah-man/qwen-portable/archive/master.tar.gz' }
+$ArchiveUrl = if ($env:QWEN_ARCHIVE_URL) { $env:QWEN_ARCHIVE_URL } else { 'https://gitverse.ru/api/repos/shah-man/qwen-portable/archive/master.tar.gz' }
 $TempRoot = Join-Path ([IO.Path]::GetTempPath()) ('qwen-bootstrap-' + [guid]::NewGuid().ToString('N'))
 $rc = 1
 try {

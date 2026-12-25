@@ -4,11 +4,11 @@
 # platform bootstrap. Node itself is fetched by 5_setup/install-qwen-portable.sh.
 #
 # Intended use:
-#   curl -fsSL https://gitverse.ru/shah-man/qwen-portable/raw/master/5_setup/bootstrap/bootstrap.sh | sh -s -- [target] [--lang en|ru]
+#   curl -fsSL https://gitverse.ru/api/repos/shah-man/qwen-portable/raw/branch/master/5_setup/bootstrap/bootstrap.sh | sh -s -- [target] [--lang en|ru]
 #
 set -eu
 
-ARCHIVE_URL=${QWEN_ARCHIVE_URL:-https://gitverse.ru/shah-man/qwen-portable/archive/master.tar.gz}
+ARCHIVE_URL=${QWEN_ARCHIVE_URL:-https://gitverse.ru/api/repos/shah-man/qwen-portable/archive/master.tar.gz}
 TMPDIR_BASE=${TMPDIR:-/tmp}
 WORK=$(mktemp -d "$TMPDIR_BASE/qwen-bootstrap.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT HUP INT TERM
