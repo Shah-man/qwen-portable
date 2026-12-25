@@ -1,6 +1,6 @@
 {
   "name": "@shah-man/qwen-portable",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Portable Qwen Code workstation for Windows, Linux and macOS",
   "license": "MIT",
   "bin": {
@@ -41,8 +41,5 @@
     "type": "git",
     "url": "git+https://gitverse.ru/shah-man/qwen-portable.git"
   },
-  "homepage": "https://gitverse.ru/shah-man/qwen-portable",
-  "dependencies": {
-    "undici": "6.29.2"
-  }
+  "homepage": "https://gitverse.ru/shah-man/qwen-portable"
 }

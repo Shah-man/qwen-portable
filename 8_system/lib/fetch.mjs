@@ -26,7 +26,9 @@ async function dispatcherFor(url) {
     if (_proxyUnavailable) return undefined;
     if (!_dispatcher) {
         try {
-            const { ProxyAgent } = await import('undici');
+            // Vendored MIT-licensed undici 6.29.2: proxy fallback works from
+            // a GitVerse bootstrap without installing anything from npm.
+            const { ProxyAgent } = await import('./vendor/undici/index.js');
             _dispatcher = new ProxyAgent(PROXY);
         } catch {
             // Node's built-in fetch works without undici; do not fail the
