@@ -13,6 +13,7 @@ const root = path.resolve(__dirname, '..');          // 8_system/
 const browserScript = path.join(root, 'browser-open.ps1');
 const originalExecFile = cp.execFile;
 const originalSpawn = cp.spawn;
+const originalSpawnSync = cp.spawnSync;
 
 delete process.env.NODE_OPTIONS;
 
@@ -65,12 +66,17 @@ cp.execFile = function portableBrowserExecFile(file, args, options, callback) {
 // cli-entry.js starts the real interactive UI as a second Node process running
 // cli.js. Inject this preload into exactly that child; NODE_OPTIONS is unsafe
 // here because Windows paths may contain spaces and parentheses.
+function isQwenCliChild(file, args) {
+    return Array.isArray(args) && /^node(?:\.exe)?$/i.test(path.basename(String(file))) &&
+        args.some((a) => /(?:^|[\\/])cli\.js$/i.test(String(a))) && !args.includes(__filename);
+}
 cp.spawn = function qwenChildWithBrowserHook(file, args, options) {
-    if (Array.isArray(args) && /^node(?:\.exe)?$/i.test(path.basename(String(file))) &&
-        args.some((a) => /(?:^|[\\/])cli\.js$/i.test(String(a))) && !args.includes(__filename)) {
-        args = ['--require', __filename, ...args];
-    }
+    if (isQwenCliChild(file, args)) args = ['--require', __filename, ...args];
     return originalSpawn.call(this, file, args, options);
+};
+cp.spawnSync = function qwenChildSyncWithBrowserHook(file, args, options) {
+    if (isQwenCliChild(file, args)) args = ['--require', __filename, ...args];
+    return originalSpawnSync.call(this, file, args, options);
 };
 // Preserve the normal util.promisify(execFile) result shape for every other
 // caller in Qwen: { stdout, stderr } instead of just stdout.
