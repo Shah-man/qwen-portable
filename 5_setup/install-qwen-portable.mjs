@@ -366,6 +366,11 @@ if (restorePath) {
 // Mode 1 updates only outdated components in place. Mode 2 rebuilds everything
 // from scratch in a clean cache staging tree and is the repair/full-install path.
 const EXISTING = inspectQwenDir(TARGET_TOP);
+// A brand-new install writes directly into cwd/QWEN. If it fails, remove only
+// a target that did not exist before this run; an existing QWEN is never
+// touched by this cleanup.
+let freshTargetToCleanup = '';
+if (!EXISTING && !restorePath && !existsSync(TARGET_TOP)) freshTargetToCleanup = TARGET_TOP;
 if (restorePath) {
     if (targetHasData(TARGET_TOP)) {
         process.stdout.write('\n  ' + msg('inst_restore_menu') + '\n' +
@@ -477,6 +482,9 @@ mkdirSync(WORK, { recursive: true });
 let keepCacheForRetry = false;
 process.on('exit', () => {
     try { rmSync(WORK, { recursive: true, force: true }); } catch {}
+    if (freshTargetToCleanup) {
+        try { rmSync(freshTargetToCleanup, { recursive: true, force: true }); } catch {}
+    }
     // Fatal errors, an interrupted pipeline and uncaught exceptions all reach
     // this handler. Only the explicitly handled "optional step failed" path
     // keeps the cache for a retry; every other exit removes the whole cache.
@@ -528,7 +536,10 @@ const canStage = freeCache >= NEED_CACHE_BYTES && freeTop >= NEED_TARGET_BYTES;
 
 // Only a full reinstall is transferred as an archive. A partial update writes
 // just the outdated components in place, so it needs no staging or archive.
-if (FORCE && process.stdin.isTTY && !ONLY && !restorePath) {
+// Only an existing QWEN offers the staged-archive choice. Fresh installs
+// write directly into the caller's folder: no redundant 3.4 GB transfer
+// archive and no extra question. Restore keeps its automatic staged path.
+if (EXISTING && FORCE && process.stdin.isTTY && !ONLY && !restorePath) {
     if (freeCache > 0 || freeTop > 0) {
         ui.note(' ' + msg('inst_space_info', gb(freeCache), gb(freeTop), gb(NEED_CACHE_BYTES), gb(NEED_TARGET_BYTES)));
     }
@@ -1686,6 +1697,7 @@ if (existsSync(ARCHIVES_DIR)) {
 }
 
 if (allOk) {
+    freshTargetToCleanup = '';
     rmSync(CACHE, { recursive: true, force: true });
     process.stderr.write('\x1b[1A  ' + '\n  ' + msg('inst_cache_cleaned') + '\n\n');
     ui.finish(msg('inst_finished'));
