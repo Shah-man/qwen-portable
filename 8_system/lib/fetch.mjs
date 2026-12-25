@@ -78,15 +78,25 @@ export async function sha256File(file) {
 // file when the server supports Range. Progress goes to stderr so stdout
 // stays clean for piping. sha256 is verified over the WHOLE file afterwards,
 // which also works after a resume.
-export async function download(url, out, { sha256 = null, label = '', tries = 3 } = {}) {
+export async function download(url, out, { sha256 = null, label = '', tries = 5 } = {}) {
     const part = out + '.part';
     const name = label || out.split(/[\\/]/).pop();
+    const idleMs = Math.max(250, Number(process.env.PC_DOWNLOAD_IDLE_TIMEOUT_MS) || 60000);
     for (let attempt = 1; ; attempt++) {
+        let stalled = false;
+        const controller = new AbortController();
+        let idleTimer;
+        const armIdle = () => {
+            clearTimeout(idleTimer);
+            idleTimer = setTimeout(() => { stalled = true; controller.abort(); }, idleMs);
+        };
         try {
             let have = existsSync(part) ? statSync(part).size : 0;
             const headers = { 'User-Agent': 'qwen-portable-builder' };
             if (have > 0) headers.Range = `bytes=${have}-`;
+            armIdle();
             const r = await fetch(url, { headers, redirect: 'follow',
+                                  signal: controller.signal,
                                   dispatcher: await dispatcherFor(url) });
             if (r.status === 416) { unlinkSync(part); continue; }   // stale part
             if (!r.ok && r.status !== 206) throw new Error(`HTTP ${r.status}`);
@@ -99,6 +109,7 @@ export async function download(url, out, { sha256 = null, label = '', tries = 3 
             const t0 = Date.now();
             const body = Readable.fromWeb(r.body);
             body.on('data', (c) => {
+                armIdle(); // any received bytes prove the connection is alive
                 done += c.length;
                 const now = Date.now();
                 if (now - last > 400) {
@@ -120,12 +131,15 @@ export async function download(url, out, { sha256 = null, label = '', tries = 3 
             renameSync(part, out);
             return out;
         } catch (e) {
+            const reason = stalled ? `no data for ${idleMs / 1000}s` : e.message;
             if (attempt >= tries) {
                 try { unlinkSync(part); } catch { /* ignore */ }
-                throw new Error(`${name}: ${e.message}`);
+                throw new Error(`${name}: ${reason}`);
             }
-            process.stderr.write(`\n  retry ${attempt}/${tries - 1}: ${e.message}\n`);
+            process.stderr.write(`\n  retry ${attempt}/${tries - 1}: ${reason}\n`);
             await sleep(2000 * attempt);
+        } finally {
+            clearTimeout(idleTimer);
         }
     }
 }
