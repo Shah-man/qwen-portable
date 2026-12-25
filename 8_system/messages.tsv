@@ -1,7 +1,9 @@
 err_prefix	en	Error
 err_prefix	ru	Ошибка
-press_enter_close	en	Press Enter to close the window...
-press_enter_close	ru	Нажмите Enter, чтобы закрыть окно...
+press_enter_close	en	Press Enter to finish...
+press_enter_close	ru	Нажмите Enter, чтобы завершить...
+window_close_hint	en	This window can be closed.
+window_close_hint	ru	Это окно можно закрыть.
 arch_unsupported_linux	en	architecture {0} is not supported (linux-x64 only)
 arch_unsupported_linux	ru	архитектура {0} не поддерживается (есть только linux-x64)
 arch_unsupported_mac_intel	en	Intel Mac (x86_64) is not supported - Apple Silicon (arm64) only
@@ -44,8 +46,10 @@ no_exec_temp	en	could not create a temporary folder that allows running programs
 no_exec_temp	ru	не удалось создать временную папку с правом запуска программ
 warn_disk	en	  WARNING: RAM is unavailable, temporary files are on the host disk (deleted on exit).
 warn_disk	ru	  ВНИМАНИЕ: RAM недоступна, временные файлы лежат на диске хоста (удаляются при выходе).
-decrypt_secrets	en	Decrypting secrets (enter your password)
-decrypt_secrets	ru	Расшифровка секретов (введите пароль)
+proxy_no_undici	en	Proxy is set, but built-in proxy support is inactive and undici is missing; downloading directly.
+proxy_no_undici	ru	Прокси задан, но встроенная поддержка прокси не активна и пакет undici не найден; скачиваю напрямую.
+decrypt_secrets	en	Decrypting secrets
+decrypt_secrets	ru	Расшифровка секретов
 wrong_password_retry	en	  Wrong password, try again.
 wrong_password_retry	ru	  Неверный пароль, попробуйте ещё раз.
 wrong_password_3	en	wrong password (3 attempts).
@@ -98,14 +102,14 @@ key_not_created	en	the key was not created.
 key_not_created	ru	ключ не создан.
 key_created	en	Key created.
 key_created	ru	Ключ создан.
-keypub_restore	en	key.pub not found, restoring it from key.age (enter the password)
-keypub_restore	ru	key.pub не найден, восстанавливаю из key.age (введите пароль)
+keypub_restore	en	key.pub not found, restoring it from key.age
+keypub_restore	ru	key.pub не найден, восстанавливаю из key.age
 key_decrypt_fail	en	could not decrypt key.age.
 key_decrypt_fail	ru	не удалось расшифровать key.age.
 key_exists	en	The key already exists (key.age), using it.
 key_exists	ru	Ключ уже есть (key.age), используется он.
-secret_decrypt_now	en	Decrypting the current secret.age (enter the password)
-secret_decrypt_now	ru	Расшифровка текущего secret.age (введите пароль)
+secret_decrypt_now	en	Decrypting the current secret.age
+secret_decrypt_now	ru	Расшифровка текущего secret.age
 secret_decrypt_fail_pw	en	could not decrypt secret.age (wrong password?).
 secret_decrypt_fail_pw	ru	не удалось расшифровать secret.age (неверный пароль?).
 secret_damaged	en	secret.age is damaged.
@@ -374,6 +378,10 @@ inst_no_age_bin	en	no age/{0} in {1}
 inst_no_age_bin	ru	нет age/{0} в {1}
 inst_not_found_in	en	{0} not found in {1}
 inst_not_found_in	ru	{0} не найден в {1}
+inst_extract_failed	en	Could not extract {0}: {1}
+inst_extract_failed	ru	Не удалось распаковать {0}: {1}
+inst_unpacking	en	Unpacking {0}
+inst_unpacking	ru	Распаковка {0}
 inst_no_app_dmg	en	Chromium.app not found inside the dmg
 inst_no_app_dmg	ru	Chromium.app не найден внутри dmg
 inst_missing_folder	en	missing folder: {0}
@@ -506,8 +514,8 @@ win_updated	en	    client updated to v{0}
 win_updated	ru	    клиент обновлён до v{0}
 win_update_failed	en	    could not update the client, keeping the current version
 win_update_failed	ru	    не удалось обновить клиента; остаётся текущая версия
-win_decrypt	en	==> Decrypting secrets (enter your password)
-win_decrypt	ru	==> Расшифровка секретов (введите пароль)
+win_decrypt	en	==> Decrypting secrets
+win_decrypt	ru	==> Расшифровка секретов
 win_wrong_password_retry	en	    Wrong password, try again.
 win_wrong_password_retry	ru	    Неверный пароль, попробуйте ещё раз.
 win_wrong_password_3	en	ERROR: wrong password, 3 attempts.
@@ -556,10 +564,56 @@ uninst_folder	en	Folder: {0}
 uninst_folder	ru	Папка: {0}
 uninst_warning1	en	WARNING: it contains encrypted secrets (secret.age, key.age) and 9_work\ files.
 uninst_warning1	ru	ВНИМАНИЕ: внутри зашифрованные секреты (secret.age, key.age) и файлы 9_work\.
-uninst_warning2	en	After removal you will have to create the login again.
-uninst_warning2	ru	После удаления вход придётся создавать заново.
-uninst_backup_q	en	Back up the secrets and 9_work\ first? [Y/n]
-uninst_backup_q	ru	Сохранить секреты и 9_work\ в резервную копию? [Y/n]
+uninst_warning2	en	Without a backup, after removal you will have to create the login again.
+uninst_warning2	ru	Без резервной копии после удаления вход придётся создавать заново.
+uninst_backup_q	en	Save the secrets and 9_work\ in an encrypted backup? [Y/n]
+uninst_backup_q	ru	Сохранить секреты и 9_work\ в зашифрованную резервную копию? [Y/n]
+uninst_pw_warn	en	Remember the password: without it the encrypted projects cannot be restored.
+uninst_pw_warn	ru	Помните пароль: без него зашифрованные проекты не восстановить.
+uninst_pw_check	en	Checking the password
+uninst_pw_check	ru	Проверка пароля
+uninst_bad_password	en	Wrong password. Nothing was deleted. If you forgot it, reset it in the secrets manager.
+uninst_bad_password	ru	Неверный пароль. Ничего не удалено. Если пароль забыт, сбросьте его в менеджере секретов.
+uninst_check_failed	en	Could not verify the password. Nothing was deleted.
+uninst_check_failed	ru	Не удалось проверить пароль. Ничего не удалено.
+uninst_no_keys	en	Cannot create an encrypted backup: key.age/key.pub is missing. Create the password/login first.
+uninst_no_keys	ru	Не удалось создать зашифрованную копию: нет key.age/key.pub. Сначала создайте пароль/вход.
+uninst_helper_missing	en	Cannot verify the password: missing {0}.
+uninst_helper_missing	ru	Не удалось проверить пароль: отсутствует {0}.
+uninst_need_tty	en	Run this in a terminal: the password is required.
+uninst_need_tty	ru	Запустите в терминале: нужен пароль.
+inst_restore_step	en	Restoring data from backup
+inst_restore_step	ru	Восстановление данных из резервной копии
+inst_restore_header	en	Restoring QWEN from backup: {0}
+inst_restore_header	ru	Восстановление QWEN из резервной копии: {0}
+inst_restore_menu	en	QWEN is already installed. What should be restored from the backup?
+inst_restore_menu	ru	QWEN уже установлена. Что восстановить из резервной копии?
+inst_restore_opt_data	en	1) Secrets and 9_work/ into the current QWEN
+inst_restore_opt_data	ru	1) Секреты и 9_work/ в текущую QWEN
+inst_restore_opt_full	en	2) Reinstall QWEN and import the data
+inst_restore_opt_full	ru	2) Переустановить QWEN и импортировать данные
+inst_restore_opt_exit	en	3) Exit
+inst_restore_opt_exit	ru	3) Выход
+inst_restore_data_confirm	en	Current secrets and 9_work/ will be replaced. Continue? [y/N]
+inst_restore_data_confirm	ru	Текущие секреты и 9_work/ будут заменены. Продолжить? [y/N]
+inst_restore_full_confirm	en	Current QWEN will be renamed to {0}, then a fresh QWEN will be installed. Continue? [y/N]
+inst_restore_full_confirm	ru	Текущая QWEN будет переименована в {0}, затем установится свежая QWEN. Продолжить? [y/N]
+inst_restore_old_kept	en	Old QWEN kept as: {0}
+inst_restore_old_kept	ru	Старая QWEN сохранена как: {0}
+inst_restore_rename_failed	en	Could not rename {0}: {1} Close QWEN and try again.
+inst_restore_rename_failed	ru	Не удалось переименовать {0}: {1}. Закройте Qwen и повторите.
+inst_restore_done	en	Data restored from {0}
+inst_restore_done	ru	Данные восстановлены из {0}
+inst_restore_failed	en	Could not restore data from {0}: {1}
+inst_restore_failed	ru	Не удалось восстановить данные из {0}: {1}
+inst_restore_conflict	en	Cannot restore: {0} already contains QWEN secrets or 9_work data. Remove or rename that folder, then run the restore again.
+inst_restore_conflict	ru	Восстановление отменено: в {0} уже есть секреты QWEN или данные 9_work. Удалите или переименуйте эту папку и запустите восстановление снова.
+inst_restore_need_password	en	The old password is needed to open the projects archive.
+inst_restore_need_password	ru	Для открытия архива проектов понадобится старый пароль.
+inst_restore_bad_path	en	Backup folder not found or not a QWEN backup: {0}
+inst_restore_bad_path	ru	Папка резервной копии не найдена или не является копией QWEN: {0}
+inst_restore_tty	en	Restoring encrypted projects needs an interactive terminal for the password.
+inst_restore_tty	ru	Для восстановления зашифрованных проектов нужен терминал для ввода пароля.
 uninst_backup_saved	en	Backup: {0}
 uninst_backup_saved	ru	Резервная копия: {0}
 uninst_confirm	en	Delete {0} ? Type YES:

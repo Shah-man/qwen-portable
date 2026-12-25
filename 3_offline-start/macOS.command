@@ -3,6 +3,14 @@
 # the LOCAL Qwen3-1.7B model via llama.cpp. No password, no internet needed.
 cd "$(dirname "$0")/.." || exit 1
 ROOT="$PWD/8_system"
+PC_SYS_DIR="$ROOT"; export PC_SYS_DIR
+. "$ROOT/i18n.sh"
+show_hint() {
+    if [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
+        printf '\n%s\n' "$(msg window_close_hint)"
+    fi
+}
+trap show_hint EXIT
 case "$(uname -m)" in
     arm64) PLAT=macos-arm64 ;;
     x86_64)

@@ -58,29 +58,65 @@ Write-Host (Text 'uninst_warning1')
 Write-Host (Text 'uninst_warning2')
 Write-Host ''
 
+$Node = Join-Path $Q '8_system\bin\windows-x64\qwen-code\node\node.exe'
+$Helper = Join-Path $Q '8_system\qwen-backup.mjs'
+
 Write-Host -NoNewline ((Text 'uninst_backup_q') + ' ')
 $ans = Read-Host
 if ($ans -match '^(n|no)$') {
     $Backup = ''
 } else {
     $Backup = $Q + '-backup-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + $PID
-    try {
-        New-Item -ItemType Directory -Force -Path $Backup | Out-Null
-        foreach ($name in @('secret.age', 'key.age', 'key.pub', 'browser-profile.age', 'lang.conf')) {
-            $src = Join-Path $Q ('8_system\' + $name)
-            if (Test-Path -LiteralPath $src -PathType Leaf) {
-                Copy-Item -LiteralPath $src -Destination (Join-Path $Backup $name) -Force
-            }
-        }
-        $workSrc = Join-Path $Q '9_work'
-        if (Test-Path -LiteralPath $workSrc -PathType Container) {
-            Copy-Item -LiteralPath $workSrc -Destination (Join-Path $Backup '9_work') -Recurse -Force
-        }
-    } catch {
-        Write-Host ((Text 'uninst_backup_failed' @($_.Exception.Message)))
+    if (-not (Test-Path -LiteralPath (Join-Path $Q '8_system\key.age') -PathType Leaf) -or
+        -not (Test-Path -LiteralPath (Join-Path $Q '8_system\key.pub') -PathType Leaf)) {
+        Write-Host (Text 'uninst_no_keys')
         exit 1
     }
-    Write-Host (Text 'uninst_backup_saved' @($Backup))
+    if (-not (Test-Path -LiteralPath $Node -PathType Leaf)) {
+        Write-Host (Text 'uninst_helper_missing' @('Node.js'))
+        exit 1
+    }
+    if (-not (Test-Path -LiteralPath $Helper -PathType Leaf)) {
+        Write-Host (Text 'uninst_helper_missing' @('qwen-backup.mjs'))
+        exit 1
+    }
+    Write-Host (Text 'uninst_pw_warn')
+    Write-Host (Text 'uninst_pw_check')
+    & $Node $Helper create --qwen $Q --backup $Backup
+    $rc = $LASTEXITCODE
+    if ($rc -eq 0) {
+        Write-Host (Text 'uninst_backup_saved' @($Backup))
+    } elseif ($rc -eq 2) {
+        Write-Host (Text 'uninst_bad_password')
+        exit 1
+    } elseif ($rc -eq 3) {
+        Write-Host (Text 'uninst_no_keys')
+        exit 1
+    } else {
+        Write-Host (Text 'uninst_backup_failed' @('age/tar'))
+        exit 1
+    }
+}
+
+if (-not $Backup -and (Test-Path -LiteralPath (Join-Path $Q '8_system\key.age') -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $Node -PathType Leaf)) {
+        Write-Host (Text 'uninst_helper_missing' @('Node.js'))
+        exit 1
+    }
+    if (-not (Test-Path -LiteralPath $Helper -PathType Leaf)) {
+        Write-Host (Text 'uninst_helper_missing' @('qwen-backup.mjs'))
+        exit 1
+    }
+    Write-Host (Text 'uninst_pw_check')
+    & $Node $Helper check --qwen $Q
+    $rc = $LASTEXITCODE
+    if ($rc -eq 2) {
+        Write-Host (Text 'uninst_bad_password')
+        exit 1
+    } elseif ($rc -ne 0) {
+        Write-Host (Text 'uninst_check_failed')
+        exit 1
+    }
 }
 
 Write-Host ''

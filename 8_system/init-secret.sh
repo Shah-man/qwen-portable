@@ -31,6 +31,9 @@ cleanup() {
     st=$?
     trap - EXIT INT TERM HUP
     case "$T" in */pc-secret.*) rm -rf "$T" ;; esac
+    if [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
+        printf '\n%s\n' "$(msg window_close_hint)"
+    fi
     exit "$st"
 }
 trap cleanup EXIT

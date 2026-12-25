@@ -5,8 +5,8 @@ to launch here: use the scripts in `3_offline-start/`.
 
 ## Contents
 
-- `models/Qwen3-1.7B-Q4_K_M.gguf` — local Qwen3-1.7B model in Q4_K_M format
-  (about 1.1 GB). It runs on CPU and does not update itself.
+- `models/Qwen3-1.7B-Q4_K_M.gguf` — local Qwen3-1.7B model in Q4_K_M format.
+  It runs on CPU and does not update itself.
 - `bin/linux-x64/` — llama.cpp runtime for Linux x86_64.
 - `bin/windows-x64/` — llama.cpp runtime and CPU libraries for Windows x64.
 - `bin/macos-arm64/` — llama.cpp runtime and libraries for Apple Silicon.

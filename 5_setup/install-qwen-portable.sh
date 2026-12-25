@@ -1,6 +1,6 @@
 #!/bin/sh
 # install-qwen-portable.sh - one-command bootstrap for Linux and macOS.
-#   sh install-qwen-portable.sh [target-dir] [--lang en|ru] [--force]
+#   sh install-qwen-portable.sh [target-dir] [--lang en|ru] [--force] [--restore backup-dir]
 # Downloads the official Qwen Code build for THIS platform (it bundles Node),
 # then hands over to install-qwen-portable.mjs, which is identical on all three systems.
 # Needs only curl and tar - both ship with Linux, macOS and Windows 10 1803+.
@@ -32,6 +32,16 @@ else
 fi
 say() { printf '\033[1m==>\033[0m %s\n' "$*"; }
 die() { printf '\n%s: %s\n' "$(msg err_prefix)" "$*" >&2; exit 1; }
+show_hint() {
+    if [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ] && [ -f "$SRC/8_system/i18n.sh" ]; then
+        # Refresh the catalogue when the target language file is available.
+        if [ -f "$SRC/8_system/lang.conf" ]; then
+            . "$SRC/8_system/i18n.sh"
+        fi
+        printf '\n%s\n' "$(msg window_close_hint)"
+    fi
+}
+trap show_hint EXIT
 
 for t in curl tar; do
     command -v "$t" >/dev/null 2>&1 || die "$(msg boot_need_tool "$t")"
@@ -75,4 +85,11 @@ if [ ! -x "$NODE" ]; then
     [ -x "$NODE" ] || die "$(msg boot_no_node "$NODE")"
 fi
 
-exec "$NODE" "$HERE/install-qwen-portable.mjs" "$@"
+RC=0
+"$NODE" "$HERE/install-qwen-portable.mjs" "$@" || RC=$?
+# The bootstrap Node is only a temporary helper. After a successful build
+# remove it (and any downloads in that cache) so the host keeps no trace.
+if [ "$RC" -eq 0 ]; then
+    rm -rf "$CACHE" 2>/dev/null || true
+fi
+exit "$RC"

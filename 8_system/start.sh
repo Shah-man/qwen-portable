@@ -37,9 +37,12 @@ cleanup() {
     if [ -n "$RAMDEV" ]; then
         hdiutil detach "$RAMDEV" -force >/dev/null 2>&1 || true
     fi
-    if [ "$st" -ne 0 ] && [ "$SIG" != HUP ] && [ -t 0 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
-        printf '\n%s ' "$(msg press_enter_close)"
-        read -r _ || true
+    if [ "$SIG" != HUP ] && [ -t 0 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
+        if [ "$st" -ne 0 ]; then
+            printf '\n%s ' "$(msg press_enter_close)"
+            read -r _ || true
+        fi
+        printf '\n%s\n' "$(msg window_close_hint)"
     fi
     exit "$st"
 }

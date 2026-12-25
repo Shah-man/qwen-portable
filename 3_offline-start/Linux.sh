@@ -4,6 +4,14 @@
 #   sh 3_offline-start/Linux.sh
 cd "$(dirname "$0")/.." || exit 1
 ROOT="$PWD/8_system"
+PC_SYS_DIR="$ROOT"; export PC_SYS_DIR
+. "$ROOT/i18n.sh"
+show_hint() {
+    if [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
+        printf '\n%s\n' "$(msg window_close_hint)"
+    fi
+}
+trap show_hint EXIT
 PLAT=linux-x64
 NODE="$ROOT/bin/$PLAT/qwen-code/node/bin/node"
 [ -f "$ROOT/offline-chat.mjs" ] || { echo "offline-chat.mjs not found"; exit 1; }

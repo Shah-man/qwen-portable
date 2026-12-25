@@ -15,6 +15,13 @@ const LANGS = ['en', 'ru'];
 const OUTPUT = { en: 'english', ru: 'russian' };
 const LANG = process.argv[2];
 
+function targetRelFor(rel, lang) {
+    // QWEN keeps one root README: README_QWEN.md, in the selected language.
+    // The repository additionally has an English README.md landing page.
+    if (rel === 'README.md') return 'README_QWEN.md';
+    return rel;
+}
+
 if (process.argv.length !== 3 || !LANGS.includes(LANG)) {
     console.error('usage: node set-lang.mjs en|ru');
     process.exit(2);
@@ -50,9 +57,11 @@ function readTemplates() {
         if (base !== expected) {
             throw new Error('README template name must be ' + expected + ': ' + rel);
         }
-        const target = path.resolve(ROOT, ...rel.split('/'));
-        if (!target.startsWith(ROOT + path.sep)) {
-            throw new Error('README target is outside QWEN: ' + rel);
+        for (const lang of LANGS) {
+            const target = path.resolve(ROOT, ...targetRelFor(rel, lang).split('/'));
+            if (!target.startsWith(ROOT + path.sep)) {
+                throw new Error('README target is outside QWEN: ' + rel);
+            }
         }
     }
     return all[LANG];
@@ -90,7 +99,8 @@ function main() {
     }
 
     for (const [rel, data] of templates) {
-        operations.push({ file: path.join(ROOT, ...rel.split('/')), data });
+        const targetRel = targetRelFor(rel, LANG);
+        operations.push({ file: path.join(ROOT, ...targetRel.split('/')), data });
     }
 
     const previous = operations.map(({ file }) => {

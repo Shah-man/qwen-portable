@@ -23,10 +23,12 @@
     "4_secrets/",
     "7_offline/README-offline.md",
     "6_language/",
+    "docs/",
     "pq",
     "pq.bat",
     "pq.ps1",
     "README.md",
+    "README_QWEN.md",
     "LICENSE"
   ],
   "engines": {

@@ -22,6 +22,9 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { msg, OUTPUT_LANGUAGE } from './i18n.mjs';
+import { useNativeProxy } from './lib/proxy-env.mjs';
+
+if (process.env.PC_QWEN_NO_UPDATE !== '1') useNativeProxy(import.meta.url);
 
 const OSS = 'https://qwen-code-assets.oss-cn-hangzhou.aliyuncs.com/releases/qwen-code/';
 const GH = 'https://api.github.com/repos/QwenLM/qwen-code/releases?per_page=50';

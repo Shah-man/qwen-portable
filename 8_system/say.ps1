@@ -10,10 +10,14 @@ param(
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $lang = 'en'
-$conf = Join-Path $Root 'lang.conf'
-if (Test-Path -LiteralPath $conf) {
-    $raw = [IO.File]::ReadAllText($conf, [Text.Encoding]::UTF8)
-    if ($raw -match '(?m)^LANG=ru\r?$') { $lang = 'ru' }
+if ($env:PC_LANG -match '^(en|ru)$') {
+    $lang = $env:PC_LANG
+} else {
+    $conf = Join-Path $Root 'lang.conf'
+    if (Test-Path -LiteralPath $conf) {
+        $raw = [IO.File]::ReadAllText($conf, [Text.Encoding]::UTF8)
+        if ($raw -match '(?m)^LANG=ru\r?$') { $lang = 'ru' }
+    }
 }
 
 $table = Join-Path $Root 'messages.tsv'

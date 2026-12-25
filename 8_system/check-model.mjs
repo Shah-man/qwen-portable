@@ -12,6 +12,9 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { msg, OUTPUT_LANGUAGE } from './i18n.mjs';
+import { useNativeProxy } from './lib/proxy-env.mjs';
+
+useNativeProxy(import.meta.url);
 
 const MODELS_URL = 'https://api.qwen.ai/compatible-mode/v1/models';
 const file = process.argv[2];

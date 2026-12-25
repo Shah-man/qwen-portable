@@ -2,7 +2,7 @@
 // install-qwen-portable.mjs - cross-platform builder for the portable Qwen Code drive.
 // One code path for Linux, Windows and macOS. Needs only Node 18+ and tar.
 //
-//   node install-qwen-portable.mjs <path-to-drive> [--force] [--lang en|ru] [--only qwen,age,...]
+//   node install-qwen-portable.mjs <path-to-drive> [--force] [--lang en|ru] [--only qwen,age,...] [--restore backup-folder]
 //
 // Creates or updates <path>/QWEN. Re-running updates only what changed.
 // Secrets (secret.age, key.age, key.pub) and 9_work/ are never touched.
@@ -10,7 +10,7 @@ import { existsSync, mkdirSync, statSync, readFileSync, writeFileSync,
          readdirSync, rmSync, renameSync, copyFileSync, chmodSync, cpSync,
          symlinkSync, readlinkSync, lstatSync, createReadStream, createWriteStream, statfsSync } from 'node:fs';
 import { promises as fsp } from 'node:fs';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { pipeline } from 'node:stream/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,8 +18,12 @@ import { fileURLToPath } from 'node:url';
 import { getText, getJson, download, ensureFile, netBytes, sha256File } from '../8_system/lib/fetch.mjs';
 import * as ui from '../8_system/lib/ui.mjs';
 import { unzip } from '../8_system/lib/unzip.mjs';
-import { setPortableTarModes } from '../8_system/lib/tar-modes.mjs';
+import { setPortableTarModes, extractTarGzPortable, packPortableTarGz } from '../8_system/lib/tar-modes.mjs';
 import { msg, useLang } from '../8_system/i18n.mjs';
+import { useNativeProxy } from '../8_system/lib/proxy-env.mjs';
+import { isBackupDir, restoreBackup, restoreData, targetHasData } from '../8_system/qwen-backup.mjs';
+
+useNativeProxy(import.meta.url);
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Sources sit one level up when this file lives in 5_setup/ (repo or drive).
@@ -42,6 +46,13 @@ const MAC_MIRROR_URL = '';
 
 const log = (...a) => ui.note(a.join(' '));
 const die = (m) => { ui.fail(m); process.exit(1); };
+function failUnexpected(error) {
+    const detail = error && error.message ? error.message : String(error);
+    try { ui.fail(detail); } catch { console.error(detail); }
+    process.exit(1);
+}
+process.on('uncaughtException', failUnexpected);
+process.on('unhandledRejection', failUnexpected);
 
 // ---------------------------------------------------------------- discovery
 // A QWEN folder is a complete portable installation when its binaries and
@@ -192,16 +203,28 @@ async function readRawChoice(allowed) {
     });
 }
 
+function uniqueOldQwenPath(top) {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) +
+        '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+    const prefix = path.join(path.dirname(top), path.basename(top) + '-old-' + stamp);
+    let candidate = prefix;
+    for (let i = 1; existsSync(candidate); i++) candidate = prefix + '-' + i;
+    return candidate;
+}
+
 // ---------------------------------------------------------------- arguments
 const argv = process.argv.slice(2);
-let FORCE = false, LANG = '', ONLY = '', target = '';
+let FORCE = false, LANG = '', ONLY = '', target = '', RESTORE = '';
 for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--force') FORCE = true;
     else if (a === '--lang') LANG = argv[++i] || '';
     else if (a === '--only') ONLY = argv[++i] || '';
+    else if (a === '--restore') RESTORE = argv[++i] || '';
     else if (a === '-h' || a === '--help') {
-        console.log('usage: node install-qwen-portable.mjs [path-to-drive] [--force] [--lang en|ru] [--only qwen,age,browser,offline,scripts]\n' +
+        console.log('usage: node install-qwen-portable.mjs [path-to-drive] [--force] [--lang en|ru] [--only qwen,age,browser,offline,scripts] [--restore <backup-folder>]\n' +
                     '       Inside QWEN/5_setup on a built drive the path is detected automatically.');
         process.exit(0);
     } else if (a.startsWith('-')) die(msg('inst_unknown_opt', a));
@@ -246,10 +269,16 @@ let TARGET_TOP;
 if (!target && BUILT) {
     TARGET_TOP = SRC;
 } else if (target) {
-    if (!existsSync(target) || !statSync(target).isDirectory()) die(msg('inst_no_folder', target));
     const resolved = path.resolve(target);
-    TARGET_TOP = path.basename(resolved).toLowerCase() === 'qwen'
-        ? resolved : path.join(resolved, 'QWEN');
+    if (RESTORE) {
+        // The restore launcher passes the final folder path, which normally
+        // does not exist yet (the old QWEN was just removed).
+        TARGET_TOP = resolved;
+    } else {
+        if (!existsSync(resolved) || !statSync(resolved).isDirectory()) die(msg('inst_no_folder', target));
+        TARGET_TOP = path.basename(resolved).toLowerCase() === 'qwen'
+            ? resolved : path.join(resolved, 'QWEN');
+    }
 } else {
     // npx (or a detached installer) has no installation next to it. Search the
     // current directory, its parents, and connected drives before asking.
@@ -308,11 +337,74 @@ if (!LANG_CLI && !LANG && existsSync(TARGET_LANG_FILE)) {
 if (!LANG) await askLanguage();
 useLang(LANG);
 
+let restorePath = '';
+if (RESTORE) {
+    restorePath = path.resolve(RESTORE);
+    if (!isBackupDir(restorePath)) die(msg('inst_restore_bad_path', restorePath));
+}
+
+if (restorePath) {
+    process.stderr.write('\n  ' + ui.C.title + msg('inst_restore_header', restorePath) + ui.C.x + '\n');
+}
+
 // ---------------------------------------------------------------- mode
 // Mode 1 updates only outdated components in place. Mode 2 rebuilds everything
 // from scratch in a clean cache staging tree and is the repair/full-install path.
 const EXISTING = inspectQwenDir(TARGET_TOP);
-if (!ONLY) {
+if (restorePath) {
+    if (targetHasData(TARGET_TOP)) {
+        process.stdout.write('\n  ' + msg('inst_restore_menu') + '\n' +
+            '    ' + msg('inst_restore_opt_data') + '\n' +
+            '    ' + msg('inst_restore_opt_full') + '\n' +
+            '    ' + msg('inst_restore_opt_exit') + '\n\x1b[32m    >\x1b[0m');
+        const pick = await readRawChoice('123');
+        if (!pick) die(msg('inst_bad_choice'));
+        process.stdout.write('\x1b[32m' + pick + '\x1b[0m\n');
+        if (pick === '3') {
+            ui.note(msg('inst_cancelled'));
+            process.exit(0);
+        }
+        if (pick === '1') {
+            process.stdout.write('\n  ' + msg('inst_restore_data_confirm') + '\n\x1b[32m    >\x1b[0m');
+            const confirm = await readRawChoice('yYдДnN');
+            if (!confirm || !'yYдД'.includes(confirm)) {
+                ui.note(msg('inst_cancelled'));
+                process.exit(0);
+            }
+            process.stderr.write('\n  ' + ui.C.title + msg('inst_restore_step') + ui.C.x + '\n');
+            if (existsSync(path.join(restorePath, '9_work.tar.age'))) {
+                ui.note(msg('inst_restore_need_password'));
+            }
+            try {
+                await restoreData(restorePath, TARGET_TOP);
+                ui.ok(msg('inst_restore_done', restorePath));
+                process.exit(0);
+            } catch (error) {
+                ui.fail(msg('inst_restore_failed', restorePath, error.message));
+                process.exit(1);
+            }
+        }
+        if (pick === '2') {
+            const old = uniqueOldQwenPath(TARGET_TOP);
+            process.stdout.write('\n  ' + msg('inst_restore_full_confirm', old) + '\n\x1b[32m    >\x1b[0m');
+            const confirm = await readRawChoice('yYдДnN');
+            if (!confirm || !'yYдД'.includes(confirm)) {
+                ui.note(msg('inst_cancelled'));
+                process.exit(0);
+            }
+            try {
+                renameSync(TARGET_TOP, old);
+            } catch (error) {
+                die(msg('inst_restore_rename_failed', TARGET_TOP, error.message));
+            }
+            ui.ok(msg('inst_restore_old_kept', old));
+            FORCE = true;
+        }
+    } else {
+        // Restore installs a fresh program; it must not offer the update menu.
+        FORCE = true;
+    }
+} else if (!ONLY) {
     if (EXISTING && !EXISTING.valid) {
         // A same-named folder without the portable build is not overwritten
         // silently. Recovery must be confirmed separately.
@@ -367,7 +459,16 @@ function archivePath(name) { const f = path.basename(name); usedArchives.add(f);
 mkdirSync(ARCHIVES_DIR, { recursive: true });
 const WORK = path.join(CACHE, 'run-' + Date.now());
 mkdirSync(WORK, { recursive: true });
-process.on('exit', () => { try { rmSync(WORK, { recursive: true, force: true }); } catch {} });
+let keepCacheForRetry = false;
+process.on('exit', () => {
+    try { rmSync(WORK, { recursive: true, force: true }); } catch {}
+    // Fatal errors, an interrupted pipeline and uncaught exceptions all reach
+    // this handler. Only the explicitly handled "optional step failed" path
+    // keeps the cache for a retry; every other exit removes the whole cache.
+    if (!keepCacheForRetry) {
+        try { rmSync(CACHE, { recursive: true, force: true }); } catch {}
+    }
+});
 
 let cancelRequested = false;
 function cancelBuild() {
@@ -412,7 +513,7 @@ const canStage = freeCache >= NEED_CACHE_BYTES && freeTop >= NEED_TARGET_BYTES;
 
 // Only a full reinstall is transferred as an archive. A partial update writes
 // just the outdated components in place, so it needs no staging or archive.
-if (FORCE && process.stdin.isTTY && !ONLY) {
+if (FORCE && process.stdin.isTTY && !ONLY && !restorePath) {
     if (freeCache > 0 || freeTop > 0) {
         ui.note(' ' + msg('inst_space_info', gb(freeCache), gb(freeTop), gb(NEED_CACHE_BYTES), gb(NEED_TARGET_BYTES)));
     }
@@ -440,6 +541,10 @@ if (FORCE && process.stdin.isTTY && !ONLY) {
             ui.warn(msg('inst_tr_low_space'));
         }
     }
+} else if (FORCE && !ONLY && restorePath && canStage) {
+    // Started by a backup restore launcher: no transfer question. Use the
+    // archive staging path when it fits, otherwise write directly.
+    USE_STAGED_ARCHIVE = true;
 }
 
 function dirSizeSync(dirPath, skip = null, prefix = '') {
@@ -673,7 +778,40 @@ const upToDate = (k, v, files) =>
 async function extract(file, dest) {
     mkdirSync(dest, { recursive: true });
     if (file.endsWith('.zip')) return unzip(file, dest);
-    // On Windows, system tar fails on Linux symlinks without admin rights.
+    // On Windows, an elevated installer should use the fast native bsdtar path.
+    // Without elevation tar fails on Linux symlinks; only then fall back to the
+    // portable extractor, which materialises links as regular files. This also
+    // works on FAT/exFAT/NTFS without Administrator or Developer Mode.
+    if (process.platform === 'win32' && /\.(tar\.gz|tgz)$/i.test(file)) {
+        try {
+            execFileSync('tar', ['-xf', file, '-C', dest], { stdio: 'ignore' });
+            return;
+        } catch {
+            // Discard a possibly partial native extraction before retrying.
+            rmSync(dest, { recursive: true, force: true });
+            mkdirSync(dest, { recursive: true });
+        }
+        const label = msg('inst_unpacking', path.basename(file));
+        const totalBytes = statSync(file).size;
+        let lastTime = Date.now(), lastBytes = 0, shown = false;
+        const progress = (done, total) => {
+            const now = Date.now();
+            if (shown && done < total && now - lastTime < 120) return;
+            const speed = shown ? ((done - lastBytes) / 1048576) / Math.max(0.001, (now - lastTime) / 1000) : 0;
+            ui.bar(label, done, total, speed);
+            shown = true;
+            lastTime = now;
+            lastBytes = done;
+        };
+        try {
+            await extractTarGzPortable(file, dest, progress);
+            ui.barDone(label, totalBytes, false);
+            return;
+        } catch (e) {
+            if (shown) process.stderr.write('\n');
+            throw new Error(msg('inst_extract_failed', path.basename(file), e.message));
+        }
+    }
     // Use 7z (which we already fetch for mac dmg) to extract anything else.
     // 7z just copies files and ignores symlinks, which is fine for a portable drive.
     if (process.platform === 'win32' && !/\.(tar\.gz|tgz|tar\.xz|txz)$/i.test(file)) {
@@ -880,7 +1018,7 @@ async function buildQwen() {
         }
         const xdir = path.join(WORK, 'qx-' + p);
         rmSync(xdir, { recursive: true, force: true });
-        extract(arc, xdir);
+        await extract(arc, xdir);
         const inner = path.join(xdir, 'qwen-code');
         const qsrc = existsSync(inner) ? inner : xdir;
         if (!existsSync(path.join(qsrc, 'lib', 'cli-entry.js'))) die(msg('inst_no_cli_entry', asset));
@@ -913,7 +1051,7 @@ async function buildAge() {
         await ensureFile(a.url, arc, { sha256: a.sha, label: a.name });
         const xdir = path.join(WORK, 'ax-' + p);
         rmSync(xdir, { recursive: true, force: true });
-        extract(arc, xdir);
+        await extract(arc, xdir);
         for (const b of ['age', 'age-keygen']) {
             const src = path.join(xdir, 'age', b + exe(p));
             if (!existsSync(src)) die(msg('inst_no_age_bin', b + exe(p), a.name));
@@ -979,7 +1117,7 @@ async function sevenZip() {
         const a = assetOf(rel, sub);
         const ap = archivePath(a.name);
         await ensureFile(a.url, ap, { sha256: a.sha, label: a.name });
-        extract(ap, dir);
+        await extract(ap, dir);
     }
     const bin = existsSync(zz) ? zz : findIn(dir, '7zz', 2);
     if (!bin) die(msg('inst_no_7z'));
@@ -1010,7 +1148,7 @@ async function buildBrowser() {
         await ensureFile(a.url, arc, { sha256: a.sha, label: a.name });
         const xdir = path.join(WORK, 'bx-' + plat);
         rmSync(xdir, { recursive: true, force: true });
-        extract(arc, xdir);
+        await extract(arc, xdir);
         const bin = findIn(xdir, binName, 2);
         if (!bin) die(msg('inst_not_found_in', binName, a.name));
         const srcDir = path.dirname(bin);
@@ -1087,8 +1225,10 @@ async function buildBrowser() {
         return;
     }
     // Build the macOS bundle on ANY host: full 7-Zip reads the UDIF container
-    // (bzip2 chunks + HFS+ volume) and -snl keeps the .app symlinks as links,
-    // so the notarized signature stays valid. Nothing is installed on the host.
+    // (bzip2 chunks + HFS+ volume). On Linux/macOS -snl keeps the .app symlinks
+    // as links. Windows usually cannot create symlinks without elevation, so
+    // there the links are read from the DMG listing and written straight into
+    // the tar stream as POSIX symlink entries; NTFS never stores a link.
     if (macRel) {
         try {
             const a = assetOf(macRel, 'arm64-macos.dmg');
@@ -1098,19 +1238,57 @@ async function buildBrowser() {
             const xdir = path.join(WORK, 'macx');
             rmSync(xdir, { recursive: true, force: true });
             mkdirSync(xdir, { recursive: true });
-            execFileSync(seven, ['x', '-y', '-snl', '-o' + xdir, dmg], { stdio: 'ignore' });
+            let sdmLinks = null;
+            if (process.platform === 'win32') {
+                const listing = execFileSync(seven, ['l', '-slt', dmg],
+                    { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true });
+                sdmLinks = listing.split(/\r?\n\r?\n/)
+                    .filter((block) => /^Mode = l/m.test(block))
+                    .map((block) => /^Path = (.*)$/m.exec(block)?.[1]).filter(Boolean);
+                const unpacked = spawnSync(seven, ['x', '-y', '-snl', '-o' + xdir, dmg],
+                    { encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024 });
+                if (unpacked.error) throw unpacked.error;
+                // 7-Zip returns 2 when only symlink creation failed; regular
+                // files and directories are still complete. Other errors must
+                // stop the build below.
+                if (![0, 2].includes(unpacked.status)) {
+                    throw new Error((unpacked.stderr || unpacked.stdout || '').trim() || '7-Zip failed: ' + unpacked.status);
+                }
+            } else {
+                execFileSync(seven, ['x', '-y', '-snl', '-o' + xdir, dmg], { stdio: 'ignore' });
+            }
             const app = findIn(xdir, 'Chromium.app', 3);
             if (!app) die(msg('inst_no_app_dmg'));
-            const cur = path.join(app, 'Contents', 'Frameworks',
-                'Chromium Framework.framework', 'Versions', 'Current');
-            if (existsSync(cur) && !lstatSync(cur).isSymbolicLink()) {
-                die(msg('inst_mac_links'));
+            if (process.platform === 'win32') {
+                const appRel = path.relative(xdir, app).split(path.sep).join('/');
+                const appTop = path.posix.basename(appRel);
+                const links = new Map();
+                for (const member of sdmLinks) {
+                    const rel = member.split('\\').join('/');
+                    if (!rel.startsWith(appRel + '/')) continue;
+                    const got = spawnSync(seven, ['e', '-so', dmg, member], {
+                        encoding: 'buffer', stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true,
+                    });
+                    if (got.status !== 0 || !got.stdout || !got.stdout.length) {
+                        throw new Error('cannot read macOS symlink target: ' + rel);
+                    }
+                    links.set(path.posix.relative(path.posix.dirname(appRel), rel), got.stdout.toString('utf8'));
+                }
+                const cur = [...links.keys()].find((x) => x.endsWith('/Contents/Frameworks/Chromium Framework.framework/Versions/Current'));
+                if (!cur) die(msg('inst_mac_links'));
+                await packPortableTarGz(path.dirname(app), macTar + '.part', [appTop], links);
+            } else {
+                const cur = path.join(app, 'Contents', 'Frameworks',
+                    'Chromium Framework.framework', 'Versions', 'Current');
+                if (existsSync(cur) && !lstatSync(cur).isSymbolicLink()) {
+                    die(msg('inst_mac_links'));
+                }
+                execFileSync('tar', ['-czf', macTar + '.part', '-C', path.dirname(app), 'Chromium.app'],
+                    { stdio: 'ignore' });
+                // bsdtar on Windows records regular files as 0666 (no execute bit).
+                // Restore POSIX modes before publishing the archive for macOS.
+                await setPortableTarModes(macTar + '.part');
             }
-            execFileSync('tar', ['-czf', macTar + '.part', '-C', path.dirname(app), 'Chromium.app'],
-                { stdio: 'ignore' });
-            // bsdtar on Windows records regular files as 0666 (no execute bit).
-            // Restore POSIX modes before publishing the archive for macOS.
-            await setPortableTarModes(macTar + '.part');
             renameSync(macTar + '.part', macTar);
             rmSync(xdir, { recursive: true, force: true });
             verSet('browser-macos-arm64', macRel.tag_name);
@@ -1120,7 +1298,12 @@ async function buildBrowser() {
             return;
         } catch (e) {
             rmSync(macTar + '.part', { force: true });
-            ui.warn(msg('inst_mac_build_failed', String(e.message || e)));
+            // Fall back to an explicitly configured universal mirror below.
+            // Without a mirror an absent macOS browser is a fatal build error:
+            // an admin USB must be usable on every supported OS.
+            if (!(process.env.PC_MAC_BROWSER_URL || MAC_MIRROR_URL)) {
+                throw new Error(msg('inst_mac_build_failed', String(e.message || e)));
+            }
         }
     }
     const mirror = process.env.PC_MAC_BROWSER_URL || MAC_MIRROR_URL;
@@ -1131,12 +1314,7 @@ async function buildBrowser() {
         rmSync(macMarker, { force: true });
         return;
     }
-    ui.warn(msg('inst_mac_missing'));
-    ui.warn(msg('inst_mac_dmg'));
-    ui.warn(msg('inst_mac_hint'));
-    writeFileSync(macMarker,
-        'The macOS browser was not included in this build.\n' +
-        'Run the builder on a Mac, or point PC_MAC_BROWSER_URL at a tar.gz mirror.\n');
+    throw new Error(msg('inst_mac_build_failed', 'macOS browser release is unavailable'));
 }
 
 // ---------------------------------------------------------------- offline kit
@@ -1186,7 +1364,7 @@ async function buildOffline() {
         await ensureFile(asset.browser_download_url, arc, { sha256: sha, label: name });
         const xdir = path.join(WORK, 'lx-' + p);
         rmSync(xdir, { recursive: true, force: true });
-        extract(arc, xdir);
+        await extract(arc, xdir);
         const srv = findIn(xdir, srvName, 4);
         if (!srv) die(msg('inst_not_found_in', srvName, name));
         swapDir(path.dirname(srv), final);
@@ -1303,7 +1481,7 @@ function buildScripts() {
     // the installer. An npm/repository run has SRC outside the target, so every
     // authored file must be deployed from that fresh source.
     if (!sourceIsTarget) {
-        for (const f of ['README.md', 'LICENSE', 'pq', 'pq.bat', 'pq.ps1']) {
+        for (const f of ['package.json', 'README_QWEN.md', 'LICENSE', 'pq', 'pq.bat', 'pq.ps1']) {
             const src = path.join(SRC, f);
             if (existsSync(src)) { installFile(src, path.join(TOP, f)); updatedCount++; }
         }
@@ -1382,12 +1560,10 @@ for (const [name, fn] of steps) {
     try {
         await fn();
     } catch (e) {
-        if (name === 'browser' || name === 'offline') {
-            allOk = false;
-            log('  ' + msg('inst_not_fatal', name, e.message));
-        } else {
-            die(e.message);
-        }
+        // Every component is mandatory for the universal admin build. A
+        // partial USB that lacks one OS's browser or offline kit is not a
+        // successful installation/update.
+        die(e.message);
     }
 }
 if (USE_STAGED_ARCHIVE) {
@@ -1397,6 +1573,39 @@ if (USE_STAGED_ARCHIVE) {
     TOP = TARGET_TOP;
     SYS = TARGET_SYS;
     mkdirSync(path.join(TOP, '9_work'), { recursive: true });
+}
+
+// ---------------------------------------------------------------- restore
+// Restore is explicit (normally started by backup-Linux.sh / backup-macOS.command /
+// backup-Windows.bat inside a backup folder). The QWEN program is installed
+// first so the fresh age binary can open the projects archive.
+let restoreFailed = false;
+
+if (restorePath) {
+    if (targetHasData(TARGET_TOP)) {
+        ui.warn(msg('inst_restore_conflict', TARGET_TOP));
+        restoreFailed = true;
+    } else {
+        process.stderr.write('\n  ' + ui.C.title + msg('inst_restore_step') + ui.C.x + '\n');
+        const hasArchive = existsSync(path.join(restorePath, '9_work.tar.age'));
+        if (hasArchive) {
+            if (!process.stdin.isTTY) {
+                ui.fail(msg('inst_restore_tty'));
+                restoreFailed = true;
+            } else {
+                ui.note(msg('inst_restore_need_password'));
+            }
+        }
+        if (!restoreFailed) {
+            try {
+                await restoreBackup(restorePath, TARGET_TOP);
+                ui.ok(msg('inst_restore_done', restorePath));
+            } catch (error) {
+                ui.fail(msg('inst_restore_failed', restorePath, error.message));
+                restoreFailed = true;
+            }
+        }
+    }
 }
 
 const t1 = Date.now();
@@ -1460,7 +1669,9 @@ if (allOk) {
     process.stderr.write('\x1b[1A  ' + '\n  ' + msg('inst_cache_cleaned') + '\n\n');
     ui.finish(msg('inst_finished'));
 } else {
+    keepCacheForRetry = true;
     ui.warn(msg('inst_cache_kept_err'));
     // Automation must see a non-zero exit if an optional component failed.
     process.exitCode = 1;
 }
+if (restoreFailed) process.exitCode = 1;

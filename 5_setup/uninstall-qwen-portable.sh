@@ -41,18 +41,27 @@ t() {
             notqwen) printf 'Это не папка QWEN (нет 8_system/start.sh): %s\n' "$2" ;;
             running) printf 'Из этой папки сейчас запущен Qwen. Закройте его и повторите.\n' ;;
             warn1)   printf 'Внутри зашифрованные секреты (secret.age, key.age) и файлы 9_work/.\n' ;;
-            warn2)   printf 'После удаления вход придётся создавать заново.\n' ;;
-            backupq) printf 'Сохранить секреты и 9_work/ в резервную копию? [Y/n] ' ;;
+            warn2)   printf 'Без резервной копии после удаления вход придётся создавать заново.\n' ;;
+            backupq) printf 'Сохранить секреты и 9_work/ в зашифрованную резервную копию? [Y/n] ' ;;
+            pw_warn) printf 'Помните пароль: без него зашифрованные проекты не восстановить.\n' ;;
+            pwcheck) printf 'Проверка пароля\n' ;;
+            badpw)   printf 'Неверный пароль. Ничего не удалено. Если пароль забыт, сбросьте его в менеджере секретов.\n' ;;
+            check_failed) printf 'Не удалось проверить пароль. Ничего не удалено.\n' ;;
+            nokeys)  printf 'Не удалось создать зашифрованную копию: нет key.age/key.pub. Сначала создайте пароль/вход.\n' ;;
+            helper_missing) printf 'Не удалось проверить пароль: отсутствует %s.\n' "$2" ;;
+            needtty) printf 'Запустите в терминале: нужен пароль.\n' ;;
             confirm) printf 'Удалить %s ? Введите ДА: ' "$2" ;;
             word)    printf 'ДА' ;;
             abort)   printf 'Отменено, ничего не удалено.\n' ;;
             saved)   printf 'Резервная копия: %s\n' "$2" ;;
+            backup_failed) printf 'Не удалось создать резервную копию: %s. Ничего не удалено.\n' "$2" ;;
             removed) printf 'Удалено: %s\n' "$2" ;;
             freed)   printf 'Освобождено: %s\n' "$2" ;;
             kept)    printf 'Сохранено: %s\n' "$2" ;;
             nothing) printf 'Ничего не сохранено (по вашему выбору).\n' ;;
             cstep)   printf 'Подтверждение удаления\n' ;;
             rstep)   printf 'Удаление\n' ;;
+            hint)    printf 'Это окно можно закрыть.\n' ;;
             *) printf '%s\n' "$1" ;;
         esac
     else
@@ -63,22 +72,38 @@ t() {
             notqwen) printf 'This is not a QWEN folder (no 8_system/start.sh): %s\n' "$2" ;;
             running) printf 'Qwen is running from this folder. Close it and try again.\n' ;;
             warn1)   printf 'It contains encrypted secrets (secret.age, key.age) and your 9_work/ files.\n' ;;
-            warn2)   printf 'After removal you will have to create the login again.\n' ;;
-            backupq) printf 'Back up the secrets and 9_work/ first? [Y/n] ' ;;
+            warn2)   printf 'Without a backup, after removal you will have to create the login again.\n' ;;
+            backupq) printf 'Save the secrets and 9_work/ in an encrypted backup? [Y/n] ' ;;
+            pw_warn) printf 'Remember the password: without it the encrypted projects cannot be restored.\n' ;;
+            pwcheck) printf 'Checking the password\n' ;;
+            badpw)   printf 'Wrong password. Nothing was deleted. If you forgot it, reset it in the secrets manager.\n' ;;
+            check_failed) printf 'Could not verify the password. Nothing was deleted.\n' ;;
+            nokeys)  printf 'Cannot create an encrypted backup: key.age/key.pub is missing. Create the password/login first.\n' ;;
+            helper_missing) printf 'Cannot verify the password: missing %s.\n' "$2" ;;
+            needtty) printf 'Run this in a terminal: the password is required.\n' ;;
             confirm) printf 'Delete %s ? Type YES: ' "$2" ;;
             word)    printf 'YES' ;;
             abort)   printf 'Cancelled, nothing was deleted.\n' ;;
             saved)   printf 'Backup: %s\n' "$2" ;;
+            backup_failed) printf 'Could not create the backup: %s. Nothing was deleted.\n' "$2" ;;
             removed) printf 'Removed: %s\n' "$2" ;;
             freed)   printf 'Freed: %s\n' "$2" ;;
             kept)    printf 'Kept: %s\n' "$2" ;;
             nothing) printf 'Nothing was kept (your choice).\n' ;;
             cstep)   printf 'Confirming removal\n' ;;
             rstep)   printf 'Removing\n' ;;
+            hint)    printf 'This window can be closed.\n' ;;
             *) printf '%s\n' "$1" ;;
         esac
     fi
 }
+
+show_hint() {
+    if [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
+        printf '\n'; t hint
+    fi
+}
+trap show_hint EXIT
 
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
     C_G=$(printf '\033[32m'); C_C=$(printf '\033[36m'); C_Y=$(printf '\033[33m')
@@ -121,6 +146,15 @@ Q=$(cd "$Q" && pwd)
 [ -f "$Q/8_system/start.sh" ] || die "$(t notqwen "$Q")"
 ok "$Q"
 
+# The backup helper runs on the bundled Node.js. Resolve it before the
+# destructive part; the helper uses the bundled age binary for all crypto.
+case "$(uname -s)" in
+    Linux) NODE="$Q/8_system/bin/linux-x64/qwen-code/node/bin/node" ;;
+    Darwin) NODE="$Q/8_system/bin/macos-arm64/qwen-code/node/bin/node" ;;
+    *) NODE="" ;;
+esac
+HELPER="$Q/8_system/qwen-backup.mjs"
+
 for base in /dev/shm "${XDG_RUNTIME_DIR:-}" "${TMPDIR:-/tmp}"; do
     [ -n "$base" ] || continue
     for d in "$base"/pc-qwen.*; do
@@ -133,6 +167,10 @@ for base in /dev/shm "${XDG_RUNTIME_DIR:-}" "${TMPDIR:-/tmp}"; do
         fi
     done
 done
+
+if [ -f "$Q/8_system/key.age" ] && [ ! -t 0 ]; then
+    die "$(t needtty)"
+fi
 
 step 2 "$(t warn1)"
 warn "$(t warn1)"
@@ -149,14 +187,36 @@ case "$ans" in
     n|N|no|NO) BACKUP="" ;;
     *)
         BACKUP="$(dirname "$Q")/$(basename "$Q")-backup-$(date +%Y%m%d-%H%M%S)"
-        mkdir -p "$BACKUP"
-        for f in secret.age key.age key.pub browser-profile.age lang.conf; do
-            [ -f "$Q/8_system/$f" ] && cp -p "$Q/8_system/$f" "$BACKUP/" 2>/dev/null
-        done
-        [ -d "$Q/9_work" ] && cp -R "$Q/9_work" "$BACKUP/9_work" 2>/dev/null
-        ok "$(t saved "$BACKUP")"
+        if [ ! -f "$Q/8_system/key.age" ] || [ ! -f "$Q/8_system/key.pub" ]; then
+            die "$(t nokeys)"
+        fi
+        [ -f "$NODE" ] || die "$(t helper_missing "Node.js")"
+        [ -f "$HELPER" ] || die "$(t helper_missing "qwen-backup.mjs")"
+        warn "$(t pw_warn)"
+        printf '\n%s%s%s\n' "$C_B" "$(t pwcheck)" "$C_0"
+        rc=0
+        "$NODE" "$HELPER" create --qwen "$Q" --backup "$BACKUP" || rc=$?
+        case "$rc" in
+            0) ok "$(t saved "$BACKUP")" ;;
+            2) die "$(t badpw)" ;;
+            3) die "$(t nokeys)" ;;
+            *) die "$(t backup_failed "age/tar")" ;;
+        esac
         ;;
 esac
+
+if [ -z "$BACKUP" ] && [ -f "$Q/8_system/key.age" ]; then
+    [ -f "$NODE" ] || die "$(t helper_missing "Node.js")"
+    [ -f "$HELPER" ] || die "$(t helper_missing "qwen-backup.mjs")"
+    printf '\n%s%s%s\n' "$C_B" "$(t pwcheck)" "$C_0"
+    rc=0
+    "$NODE" "$HELPER" check --qwen "$Q" || rc=$?
+    case "$rc" in
+        0) ;;
+        2) die "$(t badpw)" ;;
+        *) die "$(t check_failed)" ;;
+    esac
+fi
 
 step 3 "$(t cstep)"
 if [ "$ASSUME_YES" = 1 ]; then

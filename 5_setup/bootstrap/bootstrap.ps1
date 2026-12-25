@@ -1,4 +1,4 @@
-# bootstrap.ps1 - fallback entry point for Windows when Node.js is absent.
+﻿# bootstrap.ps1 - fallback entry point for Windows when Node.js is absent.
 # Downloads a fresh source snapshot and runs the normal PowerShell bootstrap.
 # Intended use (PowerShell):
 #   irm https://gitverse.ru/shah-man/qwen-portable/raw/master/5_setup/bootstrap/bootstrap.ps1 | iex
@@ -19,6 +19,7 @@ try {
     New-Item -ItemType Directory -Force -Path $Extract | Out-Null
     Write-Host ''
     Write-Host '  1/2  Downloading Qwen-Portable sources...' -ForegroundColor Cyan
+    Write-Host '       Загрузка исходников Qwen-Portable...' -ForegroundColor Cyan
     & "$env:SystemRoot\System32\curl.exe" -fL --retry 3 --progress-bar -o $Archive $ArchiveUrl
     if ($LASTEXITCODE -ne 0) { throw "cannot download $ArchiveUrl" }
     & "$env:SystemRoot\System32\tar.exe" -xf $Archive -C $Extract
@@ -29,6 +30,7 @@ try {
     if (-not $Root) { throw 'source archive has no 5_setup\install-qwen-portable.ps1' }
     Write-Host ''
     Write-Host '  2/2  Starting the installer...' -ForegroundColor Cyan
+    Write-Host '       Запуск установщика...' -ForegroundColor Cyan
     $Shell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     if ($QwenArgs -and $QwenArgs.Count -gt 0) {
         & $Shell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root.FullName '5_setup\install-qwen-portable.ps1') @QwenArgs
@@ -37,7 +39,7 @@ try {
     }
     $rc = $LASTEXITCODE
 } catch {
-    Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host "ERROR / Ошибка: $($_.Exception.Message)" -ForegroundColor Red
     $rc = 1
 } finally {
     if (Test-Path -LiteralPath $TempRoot) {

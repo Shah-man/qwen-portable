@@ -13,6 +13,19 @@ ROOT=$(cd "$(dirname "$0")" && pwd)
 . "$ROOT/i18n.sh"
 URL=${1:-https://chat.qwen.ai}
 
+T=""
+HINTED=0
+cleanup() {
+    [ -n "$T" ] && rm -rf "$T"
+    if [ "$HINTED" = 0 ] && [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
+        printf '\n%s\n' "$(msg window_close_hint)"
+        HINTED=1
+    fi
+}
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
+
 OS=$(uname -s)
 case "$OS" in
     Linux)
@@ -33,7 +46,6 @@ esac
 T=$(mktemp -d /dev/shm/pc-browser.XXXXXX 2>/dev/null) \
     || T=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/pc-browser.XXXXXX" 2>/dev/null) \
     || T=$(mktemp -d "${TMPDIR:-/tmp}/pc-browser.XXXXXX")
-trap 'rm -rf "$T"' EXIT INT TERM
 
 # Locate the browser. Linux runs straight from the drive; the macOS .app has
 # symlinks exFAT cannot store, so it ships as a tar and is extracted here.
@@ -111,4 +123,5 @@ if [ -f "$ROOT/key.pub" ]; then
     fi
     rm -f "$T/profile.tar" "$ROOT/browser-profile.age.part"
 fi
+HINTED=1
 echo "$(msg br_closed)"

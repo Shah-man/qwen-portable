@@ -8,9 +8,20 @@
 set -eu
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
+. "$ROOT/i18n.sh"
 OFFLINE=$(dirname "$ROOT")/7_offline
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/pc-getoffline.XXXXXX")
-trap 'rm -rf "$WORK"' EXIT INT TERM
+HINTED=0
+cleanup() {
+    rm -rf "$WORK"
+    if [ "$HINTED" = 0 ] && [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
+        printf '\n%s\n' "$(msg window_close_hint)"
+        HINTED=1
+    fi
+}
+trap cleanup EXIT
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
 mkdir -p "$OFFLINE/models" "$OFFLINE/bin"
 
 # Download with a progress bar and resume support (the model is ~1.1 GB).

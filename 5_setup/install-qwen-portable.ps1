@@ -1,5 +1,5 @@
 # install-qwen-portable.ps1 - one-command bootstrap for Windows 10 1803+ / 11.
-#   powershell -ExecutionPolicy Bypass -File install-qwen-portable.ps1 [target-dir] [--lang en|ru]
+#   powershell -ExecutionPolicy Bypass -File install-qwen-portable.ps1 [target-dir] [--lang en|ru] [--restore backup-folder]
 # Downloads the official Qwen Code build for Windows (it bundles Node), then
 # hands over to install-qwen-portable.mjs - the same builder Linux and macOS use.
 # Needs only curl.exe and tar.exe, both built into Windows since 1803.

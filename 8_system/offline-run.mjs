@@ -28,6 +28,11 @@ const OFFLINE = path.join(ROOT, '..', '7_offline');
 const MODEL = path.join(OFFLINE, 'models', 'Qwen3-1.7B-Q4_K_M.gguf');
 const MODEL_ID = 'qwen3-1.7b';
 const IS_WIN = process.platform === 'win32';
+function printCloseHint() {
+    if (process.stdout.isTTY && !process.env.PC_NO_PAUSE) {
+        process.stdout.write('\n' + msg('window_close_hint') + '\n');
+    }
+}
 
 // pick a free port: a leftover server from another session must not hijack us
 async function portBusy(p) {
@@ -135,6 +140,7 @@ if (!up && server.exitCode !== null) {
 if (!up) {
     console.error(msg('off_run_failed', path.join(tmp, 'server.log')));
     try { server.kill(); } catch { /* ignore */ }
+    printCloseHint();
     rmSync(tmp, { recursive: true, force: true });
     process.exit(1);
 }
@@ -151,6 +157,7 @@ let cleaning = false;
 function cleanup(code) {
     if (cleaning) return;
     cleaning = true;
+    printCloseHint();
     try {
         if (IS_WIN) spawnSync('taskkill', ['/T', '/F', '/PID', String(server.pid)],
                               { stdio: 'ignore' });

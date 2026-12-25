@@ -5,8 +5,8 @@
 
 ## Содержимое
 
-- `models/Qwen3-1.7B-Q4_K_M.gguf` — локальная модель Qwen3-1.7B в формате Q4_K_M
-  (около 1,1 ГБ). Работает на CPU и сама не обновляется.
+- `models/Qwen3-1.7B-Q4_K_M.gguf` — локальная модель Qwen3-1.7B в формате Q4_K_M.
+  Работает на CPU и сама не обновляется.
 - `bin/linux-x64/` — среда выполнения llama.cpp для Linux x86_64.
 - `bin/windows-x64/` — среда выполнения llama.cpp и библиотеки CPU для Windows x64.
 - `bin/macos-arm64/` — среда выполнения llama.cpp и библиотеки для Apple Silicon.

@@ -23,6 +23,11 @@ const PLAT = process.argv[3];
 const rest = process.argv.slice(4);
 const onceIdx = rest.indexOf('--once');
 const ONCE = onceIdx >= 0 ? rest[onceIdx + 1] : null;
+function printCloseHint() {
+    if (!ONCE && process.stdout.isTTY && !process.env.PC_NO_PAUSE) {
+        process.stdout.write('\n' + msg('window_close_hint') + '\n');
+    }
+}
 if (!ROOT || !PLAT) {
     console.error('usage: node offline-chat.mjs <system-dir> <platform> [--once "q"]');
     process.exit(1);
@@ -106,6 +111,7 @@ if (!up && server.exitCode !== null) {
 if (!up) {
     console.error(msg('off_server_failed', path.join(tmp, 'server.log')));
     try { server.kill(); } catch { /* ignore */ }
+    printCloseHint();
     rmSync(tmp, { recursive: true, force: true });
     process.exit(1);
 }
@@ -116,6 +122,7 @@ let cleaning = false;
 function cleanup(code) {
     if (cleaning) return;
     cleaning = true;
+    printCloseHint();
     try {
         if (IS_WIN) spawnSync('taskkill', ['/T', '/F', '/PID', String(server.pid)], { stdio: 'ignore' });
         else server.kill('SIGTERM');

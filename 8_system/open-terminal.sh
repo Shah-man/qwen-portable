@@ -10,6 +10,12 @@ PC_SYS_DIR=$DIR
 START=${1:-$DIR/start.sh}
 [ $# -gt 0 ] && shift
 
+show_hint() {
+    if [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
+        printf '\n%s\n' "$(msg window_close_hint)"
+    fi
+}
+
 # In a normal terminal, run in place. The file manager opens kgx narrow
 # (~45 cols); in that case fall through and open a fresh full-size window.
 if [ -t 0 ] && [ -t 1 ]; then
@@ -62,7 +68,10 @@ for t in ${TERMINAL:-} xdg-terminal-exec x-terminal-emulator ptyxis kgx \
          gnome-terminal konsole xfce4-terminal mate-terminal lxterminal \
          qterminal tilix kitty alacritty foot wezterm xterm; do
     [ -n "$t" ] || continue
-    if try_term "$t"; then exit 0; fi
+    if try_term "$t"; then
+        show_hint
+        exit 0
+    fi
 done
 
 MSG="$(msg no_terminal "$(shquote "$START")")"
@@ -75,4 +84,5 @@ elif command -v kdialog >/dev/null 2>&1; then
 else
     printf '%s\n' "$MSG" >&2
 fi
+show_hint
 exit 1

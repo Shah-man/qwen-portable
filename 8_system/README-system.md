@@ -19,7 +19,7 @@ unless you are changing the project itself.
 | `browser-open.sh`, `browser-open.ps1`, `cleanup-watch.ps1` | Portable browser and Windows temp cleanup helpers. |
 | `defaults/settings.json` | Starting Qwen configuration copied to a temporary QWEN_HOME on launch. |
 | `lib/` | Shared Node helpers used by installer scripts. |
-| `readme/en/`, `readme/ru/` | Source translations of the root `README.md` and named section guides `README-<folder>.md` (for example, `README-secrets.md`). The language switcher generates the active files from them. |
+| `readme/en/`, `readme/ru/` | Source translations of the root `README_QWEN.md` and named section guides `README-<folder>.md` (for example, `README-secrets.md`). The language switcher generates the active files from them. The repository also has an English `README.md` landing page linking to the Russian version. The repository `docs/` screenshots belong to that landing page and are not installed into QWEN. |
 | `bin/` | Bundled Qwen Code with Node and age binaries for Linux, Windows and macOS. |
 | `browser/` | Portable Chromium; macOS is stored as `macos-arm64.tar.gz` to preserve its symlinks. |
 

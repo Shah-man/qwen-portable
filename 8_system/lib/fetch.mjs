@@ -6,20 +6,35 @@ import { createHash } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import * as ui from './ui.mjs';
+import { msg } from '../i18n.mjs';
+import { resolveProxy } from './proxy-env.mjs';
 
 
 // Optional proxy. Node's fetch ignores HTTP(S)_PROXY, so wire it up
 // explicitly. PC_BUILD_PROXY wins over the usual environment variables.
 let _dispatcher = null;
-const PROXY = process.env.PC_BUILD_PROXY || process.env.HTTPS_PROXY ||
-              process.env.https_proxy || process.env.HTTP_PROXY ||
-              process.env.http_proxy || '';
+let _proxyUnavailable = false;
+const SELECTED_PROXY = resolveProxy();
+const PROXY = SELECTED_PROXY ? SELECTED_PROXY.url : '';
+const NATIVE_PROXY = process.execArgv.includes('--use-env-proxy') ||
+    (process.env.NODE_USE_ENV_PROXY === '1' &&
+     process.allowedNodeEnvironmentFlags?.has('--use-env-proxy'));
 async function dispatcherFor(url) {
     if (!PROXY) return undefined;
     if (/^https?:\/\/(127\.0\.0\.1|localhost)/.test(url)) return undefined;
+    if (NATIVE_PROXY) return undefined;
+    if (_proxyUnavailable) return undefined;
     if (!_dispatcher) {
-        const { ProxyAgent } = await import('undici');
-        _dispatcher = new ProxyAgent(PROXY);
+        try {
+            const { ProxyAgent } = await import('undici');
+            _dispatcher = new ProxyAgent(PROXY);
+        } catch {
+            // Node's built-in fetch works without undici; do not fail the
+            // whole update just because a proxy env var is present.
+            _proxyUnavailable = true;
+            ui.warn(msg('proxy_no_undici'));
+            return undefined;
+        }
     }
     return _dispatcher;
 }
