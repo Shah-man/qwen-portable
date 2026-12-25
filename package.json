@@ -1,6 +1,6 @@
 {
   "name": "@shah-man/qwen-portable",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Portable Qwen Code workstation for Windows, Linux and macOS",
   "license": "MIT",
   "bin": {

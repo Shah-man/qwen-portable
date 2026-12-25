@@ -1670,7 +1670,10 @@ const disk = dirSize(TOP);
 if (disk > comp) rows.push({ where: msg('inst_other'), bytes: disk - comp,
     what: msg('inst_other_what') });
 ui.report(rows, { disk, net: netBytes(), secs: Math.round((t1 - T0) / 1000) });
-if (!existsSync(path.join(SYS, 'secret.age'))) {
+// On Unix a fresh build needs init-secret.sh before the first launch. On
+// Windows the launcher runs its first-run secret setup itself, and `sh` with
+// a backslash path would be a meaningless instruction there.
+if (process.platform !== 'win32' && !existsSync(path.join(SYS, 'secret.age'))) {
     ui.note(msg('inst_next', path.join(SYS, 'init-secret.sh')));
 }
 
@@ -1686,6 +1689,7 @@ if (allOk) {
     rmSync(CACHE, { recursive: true, force: true });
     process.stderr.write('\x1b[1A  ' + '\n  ' + msg('inst_cache_cleaned') + '\n\n');
     ui.finish(msg('inst_finished'));
+    process.stderr.write('\n'); // keep a blank line before the shell prompt
 } else {
     keepCacheForRetry = true;
     ui.warn(msg('inst_cache_kept_err'));
