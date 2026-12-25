@@ -36,3 +36,6 @@ qwen-share*
 __pycache__/
 .DS_Store
 Thumbs.db
+
+# Installed npm dependencies (recreated from package.json / package-lock.json)
+node_modules/
