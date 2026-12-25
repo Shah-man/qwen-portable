@@ -71,10 +71,10 @@ Almost any file system supported by your OS will do: **exFAT, NTFS, FAT32, ext4,
 ## Installation
 
 ```sh
-npx -y @shah-man/qwen-portable@latest
+npx -y git+https://gitverse.ru/shah-man/qwen-portable.git
 ```
 
-Installing through npm requires Node.js 20 or newer. If it is not installed, use the bootstrap scripts in `5_setup/bootstrap/` — see [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
+Installation requires Node.js 20 or newer and Git. If they are not installed, use the bootstrap scripts in `5_setup/bootstrap/` — see [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
 
 ### If QWEN is already installed
 

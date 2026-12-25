@@ -71,10 +71,10 @@ Portable Qwen Code рассчитан на администратора, кот�
 ## Установка
 
 ```sh
-npx -y @shah-man/qwen-portable@latest
+npx -y git+https://gitverse.ru/shah-man/qwen-portable.git
 ```
 
-Для установки через npm нужен Node.js 20 или новее. Если его нет, используйте bootstrap-скрипты из `5_setup/bootstrap/` — инструкция в [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
+Для установки нужны Node.js 20 или новее и Git. Если их нет, используйте bootstrap-скрипты из `5_setup/bootstrap/` — инструкция в [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
 
 ### Если QWEN уже установлена
 
