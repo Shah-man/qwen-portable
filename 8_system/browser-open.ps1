@@ -3,7 +3,9 @@
 # Profile lives in a temp dir while browsing and is saved back to the drive
 # ENCRYPTED as browser-profile.age (age, key.pub). On Windows the temp dir is
 # on disk (not RAM) and is deleted on exit - same compromise as the secrets.
-param([string]$Url = "https://chat.qwen.ai")
+param([string]$Url = "")
+if (-not $Url) { $Url = $env:PC_BROWSER_AUTH_URL }
+if (-not $Url) { $Url = "https://chat.qwen.ai" }
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Chrome = Join-Path $Root "browser\windows-x64\chrome.exe"
 $Age = Join-Path $Root "bin\windows-x64\age.exe"

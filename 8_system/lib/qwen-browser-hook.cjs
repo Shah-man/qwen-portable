@@ -15,6 +15,17 @@ const originalExecFile = cp.execFile;
 const originalSpawn = cp.spawn;
 const originalSpawnSync = cp.spawnSync;
 
+function traceDir() {
+    return process.env.QWEN_HOME ? path.dirname(process.env.QWEN_HOME) : require('node:os').tmpdir();
+}
+function trace(event) {
+    try {
+        fs.appendFileSync(path.join(traceDir(), 'browser-hook.log'),
+            new Date().toISOString() + ' pid=' + process.pid + ' ' + event + '\n');
+    } catch { /* diagnostics must never affect Qwen */ }
+}
+trace('loaded');
+
 delete process.env.NODE_OPTIONS;
 
 function portableUrlFromPowerShell(file, args) {
@@ -39,14 +50,20 @@ function openPortable(url) {
         }
         return;
     }
-    const systemRoot = process.env.SystemRoot || process.env.windir || 'C:\\Windows';
-    const powershell = path.join(systemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-    // A new PowerShell window makes the age passphrase prompt and our browser
-    // status messages visible while Qwen keeps its own interactive terminal.
-    const child = originalSpawn(powershell, [
-        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', browserScript, '-Url', url,
-    ], { detached: true, stdio: 'ignore', windowsHide: false });
-    child.on('error', () => {});
+    trace('opening browser launcher in a separate console');
+    // A plain detached Node child has no console and PowerShell silently exits.
+    // `cmd /c start` creates a real visible console for the age prompt and our
+    // browser status messages. The URL travels via env, so `&` stays intact.
+    const comspec = process.env.ComSpec || process.env.COMSPEC || 'C:\\Windows\\System32\\cmd.exe';
+    const child = originalSpawn(comspec, [
+        '/d', '/c', 'start', '', 'powershell.exe', '-NoProfile', '-ExecutionPolicy',
+        'Bypass', '-File', browserScript,
+    ], {
+        detached: false, stdio: 'ignore', windowsHide: false,
+        env: { ...process.env, PC_BROWSER_AUTH_URL: url, NODE_OPTIONS: '' },
+    });
+    trace('browser launcher pid=' + child.pid);
+    child.on('error', (e) => trace('launcher error=' + (e && e.code ? e.code : e)));
     child.unref();
 }
 
@@ -55,6 +72,7 @@ cp.execFile = function portableBrowserExecFile(file, args, options, callback) {
     if (typeof args === 'function') { callback = args; args = undefined; }
     const url = portableUrlFromPowerShell(file, args);
     if (!url) return originalExecFile.apply(this, arguments);
+    trace('intercepted PowerShell Start-Process host=' + new URL(url).host);
     let error = null;
     try { openPortable(url); } catch (e) { error = e; }
     if (typeof callback === 'function') {
