@@ -1,5 +1,10 @@
 # Portable Qwen Code
 
+![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
+![Версия](https://img.shields.io/badge/version-0.1.15-2563EB?style=flat-square)
+![Лицензия MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
+![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+
 **Portable Qwen Code — портативный ИИ-агент на USB-накопителе для помощи системному администратору.** На одной флешке собраны два помощника: основной — мощный облачный Qwen, работать с которым можно в терминале Qwen Code или прямо в браузере, а также вспомогательный офлайн-помощник Qwen3-1.7B, который работает без интернета.
 
 **Интерфейс, установщик и документация двуязычные: English и Русский.** Модель отвечает на том языке, на котором вы к ней обращаетесь.
@@ -71,10 +76,10 @@ Portable Qwen Code рассчитан на администратора, кот�
 ## Установка
 
 ```sh
-npx -y git+https://gitverse.ru/shah-man/qwen-portable.git
+npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm/ @shah-man/qwen-portable@latest
 ```
 
-Для установки нужны Node.js 20 или новее и Git. Если их нет, используйте bootstrap-скрипты из `5_setup/bootstrap/` — инструкция в [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
+Для установки нужен Node.js 20 или новее. Если его нет, используйте bootstrap-скрипты из `5_setup/bootstrap/` — инструкция в [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
 
 ### Если QWEN уже установлена
 

@@ -1,6 +1,6 @@
 {
   "name": "@shah-man/qwen-portable",
-  "version": "0.1.13",
+  "version": "0.1.15",
   "description": "Portable Qwen Code workstation for Windows, Linux and macOS",
   "license": "MIT",
   "bin": {
@@ -35,6 +35,7 @@
     "node": ">=20"
   },
   "publishConfig": {
+    "registry": "https://gitverse.ru/api/packages/shah-man/npm/",
     "access": "public"
   },
   "repository": {

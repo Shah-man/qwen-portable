@@ -1,5 +1,10 @@
 # Portable Qwen Code
 
+![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.15-2563EB?style=flat-square)
+![License: MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
+![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
+
 **Portable Qwen Code is a portable AI agent on a USB drive for system administrators.** One drive carries two assistants: the main one is powerful cloud Qwen, available in the Qwen Code terminal or directly in the browser, and a secondary offline assistant, Qwen3-1.7B, that works without the internet.
 
 **The interface, installer and documentation are bilingual: English and Russian.** The model replies in the language you write to it.
@@ -71,10 +76,10 @@ Almost any file system supported by your OS will do: **exFAT, NTFS, FAT32, ext4,
 ## Installation
 
 ```sh
-npx -y git+https://gitverse.ru/shah-man/qwen-portable.git
+npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm/ @shah-man/qwen-portable@latest
 ```
 
-Installation requires Node.js 20 or newer and Git. If they are not installed, use the bootstrap scripts in `5_setup/bootstrap/` — see [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
+Installation requires Node.js 20 or newer. If it is not installed, use the bootstrap scripts in `5_setup/bootstrap/` — see [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
 
 ### If QWEN is already installed
 
