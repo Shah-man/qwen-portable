@@ -39,3 +39,6 @@ Thumbs.db
 
 # Installed npm dependencies (recreated from package.json / package-lock.json)
 node_modules/
+
+# Local release artifacts
+qwen-portable-release/

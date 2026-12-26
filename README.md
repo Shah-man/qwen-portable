@@ -1,7 +1,8 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgitverse.ru%2Fapi%2Fpackages%2Fshah-man%2Fnpm%2F%40shah-man%252Fqwen-portable&query=%24%5B%22dist-tags%22%5D.latest&label=version&color=2563EB&style=flat-square&cacheSeconds=300)
+![Version](https://img.shields.io/github/v/release/Shah-man/qwen-portable?style=flat-square&label=version)
+![Downloads](https://img.shields.io/github/downloads/Shah-man/qwen-portable/total?style=flat-square&label=downloads)
 ![License: MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
@@ -76,7 +77,7 @@ Almost any file system supported by your OS will do: **exFAT, NTFS, FAT32, ext4,
 ## Installation
 
 ```sh
-npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm @shah-man/qwen-portable@latest
+npx -y https://github.com/Shah-man/qwen-portable/releases/latest/download/qwen-portable.tgz
 ```
 
 Installation requires Node.js 20 or newer. If it is not installed, use the bootstrap scripts in `5_setup/bootstrap/` — see [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
@@ -196,7 +197,7 @@ The version badge at the top of this README shows the latest published package v
 
 During installation and restore, components are taken from their current sources, not from outdated copies. Downloaded files are checksum-verified, and a successfully finished temporary cache is removed from disk.
 
-External components are updated from their current sources; for development changes, a fresh repository checkout is still needed. During an update the installer also checks GitVerse Packages for a newer Portable Qwen Code shell and, if available, updates the wrapper, launchers and documentation. The version is printed at the end.
+External components are updated from their current sources; for development changes, a fresh repository checkout is still needed. During an update the installer also checks GitHub Releases for a newer Portable Qwen Code shell and, if available, updates the wrapper, launchers and documentation. The version is printed at the end.
 
 ## Secret management
 

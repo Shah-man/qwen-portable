@@ -38,7 +38,7 @@ function portableVersion(root) {
 }
 let PORTABLE_VERSION = portableVersion(SRC);
 const PLATFORMS = ['linux-x64', 'windows-x64', 'macos-arm64'];
-const PACKAGE_META_URL = 'https://gitverse.ru/api/packages/shah-man/npm/%40shah-man%2Fqwen-portable';
+const GITHUB_RELEASES_URL = 'https://api.github.com/repos/Shah-man/qwen-portable/releases/latest';
 function isNewerVersion(candidate, current) {
     const parts = (v) => String(v || '').replace(/^v/i, '').split(/[.+-]/)
         .slice(0, 3).map((x) => parseInt(x, 10) || 0);
@@ -1601,17 +1601,18 @@ async function selfUpdateShell() {
     if (restorePath || process.env.PC_NO_SELF_UPDATE) return;
     if (path.resolve(SRC) !== path.resolve(TARGET_TOP)) return;
     if (!PORTABLE_VERSION) return;
-    let meta;
+    let latest = '', tarballUrl = '';
     try {
-        meta = await getJson(PACKAGE_META_URL, 1);
+        const release = await getJson(GITHUB_RELEASES_URL, 1);
+        latest = String(release.tag_name || '').replace(/^v/i, '');
+        const asset = Array.isArray(release.assets)
+            ? release.assets.find((a) => a.name === 'qwen-portable.tgz')
+            : null;
+        tarballUrl = asset && asset.browser_download_url;
     } catch {
         return;
     }
-    const latest = meta && meta['dist-tags'] && meta['dist-tags'].latest;
-    if (!latest || !isNewerVersion(latest, PORTABLE_VERSION)) return;
-    const versionInfo = meta.versions && meta.versions[latest];
-    const tarballUrl = versionInfo && versionInfo.dist && versionInfo.dist.tarball;
-    if (!tarballUrl) return;
+    if (!latest || !tarballUrl || !isNewerVersion(latest, PORTABLE_VERSION)) return;
     ui.note(msg('self_update', latest));
     // The child installer clears its own cache at startup. Keep the extracted
     // package and its cache outside the parent's cache, otherwise the child

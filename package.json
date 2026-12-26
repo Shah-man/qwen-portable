@@ -35,12 +35,12 @@
     "node": ">=20"
   },
   "publishConfig": {
-    "registry": "https://gitverse.ru/api/packages/shah-man/npm/",
+    "registry": "https://npm.pkg.github.com",
     "access": "public"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://gitverse.ru/shah-man/qwen-portable.git"
+    "url": "git+https://github.com/Shah-man/qwen-portable.git"
   },
-  "homepage": "https://gitverse.ru/shah-man/qwen-portable"
+  "homepage": "https://github.com/Shah-man/qwen-portable"
 }

@@ -1,7 +1,8 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Версия](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgitverse.ru%2Fapi%2Fpackages%2Fshah-man%2Fnpm%2F%40shah-man%252Fqwen-portable&query=%24%5B%22dist-tags%22%5D.latest&label=version&color=2563EB&style=flat-square&cacheSeconds=300)
+![Версия](https://img.shields.io/github/v/release/Shah-man/qwen-portable?style=flat-square&label=version)
+![Загрузки](https://img.shields.io/github/downloads/Shah-man/qwen-portable/total?style=flat-square&label=downloads)
 ![Лицензия MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
@@ -76,7 +77,7 @@ Portable Qwen Code рассчитан на администратора, кот�
 ## Установка
 
 ```sh
-npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm @shah-man/qwen-portable@latest
+npx -y https://github.com/Shah-man/qwen-portable/releases/latest/download/qwen-portable.tgz
 ```
 
 Для установки нужен Node.js 20 или новее. Если его нет, используйте bootstrap-скрипты из `5_setup/bootstrap/` — инструкция в [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
@@ -196,7 +197,7 @@ npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm @shah-man/qwen-p
 
 При установке и восстановлении компоненты берутся из своих актуальных источников, а не из устаревших копий. Контрольные суммы загружаемых файлов проверяются, а успешно завершённый временный кэш удаляется с диска.
 
-Внешние компоненты обновляются из актуальных источников; для изменения самой оболочки в разработке всё ещё нужен свежий репозиторий. Во время обновления установщик также проверяет GitVerse Packages на более новую версию оболочки Portable Qwen Code и, если она есть, обновляет оболочку, лаунчеры и документацию. Версия выводится в конце.
+Внешние компоненты обновляются из актуальных источников; для изменения самой оболочки в разработке всё ещё нужен свежий репозиторий. Во время обновления установщик также проверяет GitHub Releases на более новую версию оболочки Portable Qwen Code и, если она есть, обновляет оболочку, лаунчеры и документацию. Версия выводится в конце.
 
 ## Управление секретами
 
