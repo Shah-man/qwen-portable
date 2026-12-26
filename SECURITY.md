@@ -8,7 +8,7 @@ Security fixes are provided for the latest published release of Portable Qwen Co
 
 Do not publish passwords, tokens, private keys, encrypted user data or working exploit details in a public issue.
 
-Report vulnerabilities privately through the GitVerse repository security tools, or contact the maintainer (`shah-man`) privately through GitVerse. Include:
+Report vulnerabilities privately through GitHub Security Advisories (Security tab → Report a vulnerability), or contact the maintainer (`shah-man`) privately through GitHub. Include:
 
 - affected release or commit;
 - operating system and version;

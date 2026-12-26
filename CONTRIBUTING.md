@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping Portable Qwen Code. Issues and patches are accepted through GitVerse.
+Thanks for helping Portable Qwen Code. Issues and patches are accepted through GitHub.
 
 ## Before changing code
 

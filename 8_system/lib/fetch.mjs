@@ -27,7 +27,7 @@ async function dispatcherFor(url) {
     if (!_dispatcher) {
         try {
             // Vendored MIT-licensed undici 6.29.2: proxy fallback works from
-            // a GitVerse bootstrap without installing anything from npm.
+            // a GitHub bootstrap without installing anything from npm.
             const { ProxyAgent } = await import('./vendor/undici/index.js');
             _dispatcher = new ProxyAgent(PROXY);
         } catch {

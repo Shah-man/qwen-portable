@@ -15,16 +15,16 @@ binaries.
 Linux / macOS:
 
 ```sh
-curl -fsSL https://gitverse.ru/api/repos/shah-man/qwen-portable/raw/branch/master/5_setup/bootstrap/bootstrap.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Shah-man/qwen-portable/master/5_setup/bootstrap/bootstrap.sh | sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-irm https://gitverse.ru/api/repos/shah-man/qwen-portable/raw/branch/master/5_setup/bootstrap/bootstrap.ps1 | iex
+irm https://raw.githubusercontent.com/Shah-man/qwen-portable/master/5_setup/bootstrap/bootstrap.ps1 | iex
 ```
 
-The bootstrap downloads a fresh source archive from GitVerse into a temporary
+The bootstrap downloads a fresh source archive from GitHub into a temporary
 folder and starts the installer from that archive. The installer asks which
 interface language to use.
 

@@ -24,7 +24,7 @@ This code applies to repository discussions, issues, pull requests, reviews and 
 
 ## Reporting
 
-Report unacceptable behaviour privately to the maintainer `shah-man` through GitVerse. Do not include passwords or secret material. Reports will be reviewed and handled as confidentially as practical. Maintainers may edit or remove inappropriate content and limit participation when necessary.
+Report unacceptable behaviour privately to the maintainer `shah-man` through GitHub. Do not include passwords or secret material. Reports will be reviewed and handled as confidentially as practical. Maintainers may edit or remove inappropriate content and limit participation when necessary.
 
 ## Contribution licence
 
