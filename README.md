@@ -1,7 +1,7 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.18-2563EB?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.19-2563EB?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 

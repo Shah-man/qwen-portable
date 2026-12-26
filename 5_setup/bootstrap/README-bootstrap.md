@@ -10,12 +10,30 @@ folder, extract it, and start the normal installer. Node.js is downloaded
 together with Qwen Code by that installer; the source archive contains no QWEN
 binaries.
 
-## Linux / macOS
+## New machine: no repository or Node.js required
 
-From the repository root:
+Linux / macOS:
 
 ```sh
-sh 5_setup/bootstrap/bootstrap.sh /path/to/drive --lang ru
+curl -fsSL https://gitverse.ru/api/repos/shah-man/qwen-portable/raw/branch/master/5_setup/bootstrap/bootstrap.sh | sh
+```
+
+Windows PowerShell:
+
+```powershell
+irm https://gitverse.ru/api/repos/shah-man/qwen-portable/raw/branch/master/5_setup/bootstrap/bootstrap.ps1 | iex
+```
+
+The bootstrap downloads a fresh source archive from GitVerse into a temporary
+folder and starts the installer from that archive. The installer asks which
+interface language to use.
+
+## Linux / macOS
+
+If the repository is already cloned, from its root:
+
+```sh
+sh 5_setup/bootstrap/bootstrap.sh /path/to/drive
 ```
 
 `bootstrap.sh` needs `curl` and `tar`. Its temporary folder is removed on exit.
@@ -23,10 +41,10 @@ The normal installer it starts needs network access and a writable target.
 
 ## Windows
 
-From the repository root in PowerShell:
+If the repository is already cloned, from its root in PowerShell:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File 5_setup\bootstrap\bootstrap.ps1 D:\ --lang ru
+powershell -ExecutionPolicy Bypass -File 5_setup\bootstrap\bootstrap.ps1 D:\
 ```
 
 `bootstrap.ps1` needs PowerShell and the built-in `curl.exe` and `tar.exe`.
