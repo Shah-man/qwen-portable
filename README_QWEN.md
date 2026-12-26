@@ -1,7 +1,7 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Версия](https://img.shields.io/badge/version-0.1.19-2563EB?style=flat-square)
+![Версия](https://img.shields.io/badge/version-0.1.20-2563EB?style=flat-square)
 ![Лицензия MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
@@ -83,13 +83,13 @@ npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm @shah-man/qwen-p
 
 ### Если QWEN уже установлена
 
-Установщик сам найдёт существующую сборку и не создаст вторую копию. Глобально установленный на компьютере Qwen Code CLI он не трогает — проверяется только структура нашей портативной QWEN.
+Установщик ищет существующую портативную QWEN в текущей папке, её родителях и корнях подключённых дисков (например, `D:\QWEN`). Весь диск рекурсивно он не сканирует. Если найдена одна установка, он предложит её обновить; если несколько — даст выбрать. Глобально установленный Qwen Code CLI не затрагивается — проверяется только структура нашей портативной QWEN.
 
 Вы увидите версию и путь установки, а затем меню:
 
 ```text
 Обнаружена установленная QWEN.
-    Qwen Code: v0.30.9
+    Qwen Code: v0.31.1
     Путь: E:\QWEN
 
 Режим:

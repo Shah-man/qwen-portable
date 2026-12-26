@@ -1,7 +1,7 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.19-2563EB?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.20-2563EB?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
@@ -83,13 +83,13 @@ Installation requires Node.js 20 or newer. If it is not installed, use the boots
 
 ### If QWEN is already installed
 
-The installer finds the existing build itself and will not create a second copy. It does not touch a globally installed Qwen Code CLI on the computer — it only checks our portable QWEN structure.
+The installer searches for an existing portable QWEN in the current folder, its parents and the roots of connected drives (for example, `D:\QWEN`). It does not scan the whole disk recursively. If one installation is found, it offers to update it; if several are found, it lets you choose. A globally installed Qwen Code CLI is not touched — only our portable QWEN structure is checked.
 
 You will see the installed version and path, followed by a menu:
 
 ```text
 Existing QWEN found.
-    Qwen Code: v0.30.9
+    Qwen Code: v0.31.1
     Path: E:\QWEN
 
 Mode:
