@@ -368,8 +368,6 @@ inst_mac_hint	en	publish macos-arm64.tar.gz or set PC_MAC_BROWSER_URL
 inst_mac_hint	ru	выложите macos-arm64.tar.gz или задайте PC_MAC_BROWSER_URL
 inst_not_fatal	en	{0} failed (not fatal): {1}
 inst_not_fatal	ru	{0}: ошибка (не критично): {1}
-inst_next	en	Next: sh {0}
-inst_next	ru	Далее: sh {0}
 inst_no_asset	en	no asset matching "{0}" in {1}
 inst_no_asset	ru	нет ассета "{0}" в {1}
 inst_bad_version	en	unexpected VERSION response: {0}

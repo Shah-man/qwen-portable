@@ -1681,12 +1681,6 @@ const disk = dirSize(TOP);
 if (disk > comp) rows.push({ where: msg('inst_other'), bytes: disk - comp,
     what: msg('inst_other_what') });
 ui.report(rows, { disk, net: netBytes(), secs: Math.round((t1 - T0) / 1000) });
-// On Unix a fresh build needs init-secret.sh before the first launch. On
-// Windows the launcher runs its first-run secret setup itself, and `sh` with
-// a backslash path would be a meaningless instruction there.
-if (process.platform !== 'win32' && !existsSync(path.join(SYS, 'secret.age'))) {
-    ui.note(msg('inst_next', path.join(SYS, 'init-secret.sh')));
-}
 
 if (existsSync(ARCHIVES_DIR)) {
     for (const e of readdirSync(ARCHIVES_DIR, { withFileTypes: true })) {
