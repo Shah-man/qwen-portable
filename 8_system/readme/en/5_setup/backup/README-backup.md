@@ -14,7 +14,8 @@ QWEN root. The menu offers:
 
 A backup is created next to QWEN, outside its folder, so it survives removal of
 QWEN. It contains the encrypted secrets, `9_work.tar.age`, a copy of the
-installer, and the same launchers.
+installer, the same launchers, and `portable-version.txt` with the Portable
+Qwen Code version that created the backup.
 
 ## In a backup folder
 

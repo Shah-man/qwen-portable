@@ -232,6 +232,13 @@ function copyBackupLaunchers(qwen, backupDir) {
     }
 }
 
+function portableVersion(qwen) {
+    try {
+        const pkg = JSON.parse(readFileSync(path.join(qwen, 'package.json'), 'utf8'));
+        return typeof pkg.version === 'string' ? pkg.version : '';
+    } catch { return ''; }
+}
+
 export async function createBackup(qwen, backupDir) {
     const sys = path.join(qwen, '8_system');
     const keyAge = path.join(sys, 'key.age');
@@ -260,6 +267,8 @@ export async function createBackup(qwen, backupDir) {
             await encryptWork(qwen, backupDir, runner);
         }
         writeFileSync(path.join(backupDir, 'target-name.txt'), path.basename(qwen) + '\n');
+        const version = portableVersion(qwen);
+        if (version) writeFileSync(path.join(backupDir, 'portable-version.txt'), version + '\n');
         copyInstallerSource(qwen, backupDir);
         copyBackupLaunchers(qwen, backupDir);
         return 0;

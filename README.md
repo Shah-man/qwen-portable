@@ -190,9 +190,13 @@ During an update, the following are checked and, when needed, updated:
 
 In addition, Qwen Code checks for client updates on every launch. Installed component versions are recorded in a small text file, `QWEN/8_system/bin/VERSIONS`. It does not grow from launch to launch: the version table is simply overwritten with current values and takes a few kilobytes.
 
+To check the installed version, run `./pq version` (or `pq version` in Windows `cmd.exe`). It prints the Portable Qwen Code version, stored in `QWEN/package.json`, together with the installed component versions. The installer also prints the Portable Qwen Code version at the end of an update.
+
+The version badge at the top of this README shows the latest published package version, not the version installed on a particular drive. Use `./pq version` to see the installed version.
+
 During installation and restore, components are taken from their current sources, not from outdated copies. Downloaded files are checksum-verified, and a successfully finished temporary cache is removed from disk.
 
-That is how components are updated. The installer scripts, launchers and documentation on the drive are not downloaded from the repository; updating them requires a fresh repository checkout or package.
+External components are updated from their current sources; for development changes, a fresh repository checkout is still needed. During an update the installer also checks GitVerse Packages for a newer Portable Qwen Code shell and, if available, updates the wrapper, launchers and documentation. The version is printed at the end.
 
 ## Secret management
 

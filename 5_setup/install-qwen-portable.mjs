@@ -30,7 +30,24 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Sources sit one level up when this file lives in 5_setup/ (repo or drive).
 const SRC = existsSync(path.join(HERE, '..', '8_system'))
     ? path.resolve(HERE, '..') : HERE;
+function portableVersion(root) {
+    try {
+        const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
+        return typeof pkg.version === 'string' ? pkg.version : '';
+    } catch { return ''; }
+}
+let PORTABLE_VERSION = portableVersion(SRC);
 const PLATFORMS = ['linux-x64', 'windows-x64', 'macos-arm64'];
+const PACKAGE_META_URL = 'https://gitverse.ru/api/packages/shah-man/npm/%40shah-man%2Fqwen-portable';
+function isNewerVersion(candidate, current) {
+    const parts = (v) => String(v || '').replace(/^v/i, '').split(/[.+-]/)
+        .slice(0, 3).map((x) => parseInt(x, 10) || 0);
+    const a = parts(candidate), b = parts(current);
+    for (let i = 0; i < 3; i++) {
+        if (a[i] !== b[i]) return a[i] > b[i];
+    }
+    return false;
+}
 // The official Qwen repo ships only Q8_0; Q4_K_M comes from community quants.
 // Both mirrors keep the same weights; the file name on the drive stays stable
 // because offline-chat.mjs / offline-run.mjs look for it by that name.
@@ -719,7 +736,7 @@ async function copyFileInBackground(src, dst) {
 // ---------------------------------------------------------------- duration & space check
 
 const T0 = Date.now();
-ui.banner(msg('inst_slogan'));
+ui.banner(msg('inst_slogan', PORTABLE_VERSION || '?'));
 ui.info(msg('inst_target'), TARGET_TOP);
 ui.info(msg('inst_cache'), CACHE);
 if (process.stdin.isTTY) ui.note(msg('inst_cancel_hint'));
@@ -1579,6 +1596,56 @@ function buildScripts() {
     const suffix = deferred ? ` (${updatedCount} ${curLangIsRu() ? 'файлов, применятся при выходе' : 'files, applied on exit'})` : ` (${updatedCount} ${curLangIsRu() ? 'файлов' : 'files'})`;
     process.stderr.write('      ' + statusText + ' ' + doneWord + suffix + '\n');
 }
+
+async function selfUpdateShell() {
+    if (restorePath || process.env.PC_NO_SELF_UPDATE) return;
+    if (path.resolve(SRC) !== path.resolve(TARGET_TOP)) return;
+    if (!PORTABLE_VERSION) return;
+    let meta;
+    try {
+        meta = await getJson(PACKAGE_META_URL, 1);
+    } catch {
+        return;
+    }
+    const latest = meta && meta['dist-tags'] && meta['dist-tags'].latest;
+    if (!latest || !isNewerVersion(latest, PORTABLE_VERSION)) return;
+    const versionInfo = meta.versions && meta.versions[latest];
+    const tarballUrl = versionInfo && versionInfo.dist && versionInfo.dist.tarball;
+    if (!tarballUrl) return;
+    ui.note(msg('self_update', latest));
+    // The child installer clears its own cache at startup. Keep the extracted
+    // package and its cache outside the parent's cache, otherwise the child
+    // deletes the very installer files it is about to copy.
+    const tempRoot = path.join(os.tmpdir(), 'qwen-self-update-' + process.pid + '-' + Date.now());
+    try {
+        mkdirSync(tempRoot, { recursive: true });
+        const tarball = path.join(tempRoot, 'package.tgz');
+        const extractDir = path.join(tempRoot, 'package-extract');
+        await download(tarballUrl, tarball, { label: 'self-update' });
+        await extractTarGzPortable(tarball, extractDir);
+        const installer = path.join(extractDir, 'package', '5_setup', 'install-qwen-portable.mjs');
+        if (!existsSync(installer)) throw new Error('self-update package has no installer');
+        const args = [installer, TARGET_TOP, '--only', 'scripts'];
+        if (LANG) args.push('--lang', LANG);
+        const child = spawnSync(process.execPath, args, {
+            stdio: ['ignore', 'ignore', 'pipe'],
+            encoding: 'utf8',
+            env: {
+                ...process.env,
+                PC_NO_SELF_UPDATE: '1',
+                BUILD_CACHE: path.join(tempRoot, 'build-cache'),
+            },
+        });
+        if (child.status !== 0) {
+            throw new Error((child.stderr || '').trim() || ('exit ' + child.status));
+        }
+        PORTABLE_VERSION = latest;
+        ui.ok(msg('self_update_done', latest));
+    } finally {
+        rmSync(tempRoot, { recursive: true, force: true });
+    }
+}
+
 // ---------------------------------------------------------------- main
 const steps = [['qwen', buildQwen], ['age', buildAge], ['browser', buildBrowser],
                ['offline', buildOffline], ['scripts', buildScripts]];
@@ -1635,6 +1702,12 @@ if (restorePath) {
             }
         }
     }
+}
+
+try {
+    await selfUpdateShell();
+} catch (error) {
+    ui.warn(msg('self_update_failed', error.message));
 }
 
 const t1 = Date.now();
@@ -1694,7 +1767,7 @@ if (allOk) {
     freshTargetToCleanup = '';
     rmSync(CACHE, { recursive: true, force: true });
     process.stderr.write('\x1b[1A  ' + '\n  ' + msg('inst_cache_cleaned') + '\n\n');
-    ui.finish(msg('inst_finished'));
+    ui.finish(msg('inst_finished', PORTABLE_VERSION || '?'));
     process.stderr.write('\n'); // keep a blank line before the shell prompt
 } else {
     keepCacheForRetry = true;

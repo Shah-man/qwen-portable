@@ -320,8 +320,8 @@ i_long	en	  downloading and building may take a long time
 i_long	ru	  загрузка и сборка могут занять продолжительное время
 i_wait	en	  keep the window open until it finishes
 i_wait	ru	  не закрывайте окно до завершения
-inst_slogan	en	Portable Qwen Code on USB — zero install, zero traces.
-inst_slogan	ru	Портативный Qwen Code на USB — без установки и следов.
+inst_slogan	en	Portable Qwen Code v{0} on USB — zero install, zero traces.
+inst_slogan	ru	Portable Qwen Code v{0} на USB — без установки и следов.
 inst_target	en	target
 inst_target	ru	цель
 inst_cache	en	cache
@@ -550,8 +550,14 @@ win_node_missing	en	ERROR: Node runtime not found.
 win_node_missing	ru	ОШИБКА: среда выполнения Node не найдена.
 inst_staging_copy	en	Copying local files to cache: secrets, settings, scripts, README
 inst_staging_copy	ru	Копирование локальных файлов в кэш: секреты, настройки, скрипты, README
-inst_finished	en	Done. Open the QWEN folder and run a launcher from 2_cloud-start.
-inst_finished	ru	Готово. Откройте папку QWEN и запустите лаунчер из 2_cloud-start.
+inst_finished	en	Portable Qwen Code v{0}. Done. Open the QWEN folder and run a launcher from 2_cloud-start.
+inst_finished	ru	Portable Qwen Code v{0}. Готово. Откройте папку QWEN и запустите лаунчер из 2_cloud-start.
+self_update	en	Updating Portable Qwen Code shell to v{0}...
+self_update	ru	Обновление оболочки Portable Qwen Code до v{0}...
+self_update_done	en	Portable Qwen Code shell updated to v{0}.
+self_update_done	ru	Оболочка Portable Qwen Code обновлена до v{0}.
+self_update_failed	en	Portable Qwen Code shell update failed: {0}
+self_update_failed	ru	Не удалось обновить оболочку Portable Qwen Code: {0}
 inst_pick_mode	en	Mode
 inst_pick_mode	ru	Режим
 inst_pick_transfer	en	Method

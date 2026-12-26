@@ -17,8 +17,16 @@ try {
 const li = argv.indexOf('--lang');
 if (li >= 0 && (argv[li + 1] === 'en' || argv[li + 1] === 'ru')) lang = argv[li + 1];
 const ru = lang === 'ru';
+function portableVersion() {
+    try {
+        const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+        return typeof pkg.version === 'string' ? pkg.version : '';
+    } catch { return ''; }
+}
+const PORTABLE_VERSION = portableVersion();
+const PORTABLE_LABEL = PORTABLE_VERSION ? ' v' + PORTABLE_VERSION : '';
 const HELP = ru ? [
-    'Portable Qwen Code — справка',
+    'Portable Qwen Code' + PORTABLE_LABEL + ' — справка',
     '',
     'Вызов справки:',
     '  ./pq help',
@@ -58,7 +66,7 @@ const HELP = ru ? [
     'Автоматическое обновление:',
     '  ./pq update --force --lang en',
 ] : [
-    'Portable Qwen Code — help',
+    'Portable Qwen Code' + PORTABLE_LABEL + ' — help',
     '',
     'Getting help:',
     '  ./pq help',
@@ -101,7 +109,7 @@ const HELP = ru ? [
 
 function showHelp() { console.log(HELP.join('\n')); }
 function showVersion() {
-    console.log('Portable Qwen Code');
+    console.log('Portable Qwen Code' + PORTABLE_LABEL);
     try {
         const file = path.join(ROOT, '8_system', 'bin', 'VERSIONS');
         const lines = readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean);
@@ -171,8 +179,8 @@ async function createBackupNow() {
     }
     const backup = backupDirPath();
     console.log(ru
-        ? 'Создание зашифрованной резервной копии: ' + backup
-        : 'Creating an encrypted backup: ' + backup);
+        ? 'Создание зашифрованной резервной копии Portable Qwen Code' + PORTABLE_LABEL + ': ' + backup
+        : 'Creating an encrypted backup of Portable Qwen Code' + PORTABLE_LABEL + ': ' + backup);
     console.log(ru
         ? 'Закройте Qwen перед копированием. Сейчас будет запрошен пароль.'
         : 'Close Qwen before copying. You will be asked for the password now.');
@@ -217,7 +225,8 @@ async function restoreFromBackupMenu() {
 
 async function backupMenu() {
     console.log('');
-    console.log(ru ? 'Резервные копии QWEN' : 'QWEN backups');
+    console.log((ru ? 'Резервные копии QWEN' : 'QWEN backups') +
+        (PORTABLE_LABEL ? ' — Portable Qwen Code' + PORTABLE_LABEL : ''));
     console.log(ru ? '  1) Создать резервную копию' : '  1) Create a backup');
     console.log(ru ? '  2) Восстановить из резервной копии' : '  2) Restore from a backup');
     console.log(ru ? '  3) Выход' : '  3) Exit');
