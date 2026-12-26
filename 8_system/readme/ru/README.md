@@ -1,7 +1,7 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Версия](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgitverse.ru%2Fapi%2Fpackages%2Fshah-man%2Fnpm%2F%40shah-man%252Fqwen-portable&query=%24%5B%22dist-tags%22%5D.latest&label=version&color=2563EB&style=flat-square)
+![Версия](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fgitverse.ru%2Fapi%2Fpackages%2Fshah-man%2Fnpm%2F%40shah-man%252Fqwen-portable&query=%24%5B%22dist-tags%22%5D.latest&label=version&color=2563EB&style=flat-square&cacheSeconds=300)
 ![Лицензия MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
