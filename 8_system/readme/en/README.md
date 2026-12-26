@@ -76,7 +76,7 @@ Almost any file system supported by your OS will do: **exFAT, NTFS, FAT32, ext4,
 ## Installation
 
 ```sh
-npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm @shah-man/qwen-portable
+npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm @shah-man/qwen-portable@latest
 ```
 
 Installation requires Node.js 20 or newer. If it is not installed, use the bootstrap scripts in `5_setup/bootstrap/` — see [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
