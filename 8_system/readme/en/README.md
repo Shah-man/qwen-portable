@@ -1,7 +1,7 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Version](https://img.shields.io/badge/version-0.1.15-2563EB?style=flat-square)
+![Version](https://img.shields.io/badge/version-0.1.16-2563EB?style=flat-square)
 ![License: MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
@@ -74,6 +74,20 @@ Almost any file system supported by your OS will do: **exFAT, NTFS, FAT32, ext4,
 **exFAT is especially convenient when the same drive is used on Windows, Linux and macOS computers** — all three systems can read and write it. If you do not use macOS, exFAT is not required: NTFS or ext4 work on Windows and Linux, and if you work only with Windows, other familiar formats are fine too. FAT32 also works: the largest file in the build is the model, which is below the 4 GB FAT32 file-size limit.
 
 ## Installation
+
+One-time registry setup for the current user:
+
+```sh
+npm config set "@shah-man:registry" "https://gitverse.ru/api/packages/shah-man/npm/" --location=user
+```
+
+Then install or update:
+
+```sh
+npx -y @shah-man/qwen-portable@latest
+```
+
+On a machine without this setup, use the self-contained command:
 
 ```sh
 npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm/ @shah-man/qwen-portable@latest
