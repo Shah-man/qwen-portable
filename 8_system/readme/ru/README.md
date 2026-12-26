@@ -1,7 +1,7 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Версия](https://img.shields.io/badge/version-0.1.16-2563EB?style=flat-square)
+![Версия](https://img.shields.io/badge/version-0.1.17-2563EB?style=flat-square)
 ![Лицензия MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
@@ -74,20 +74,6 @@ Portable Qwen Code рассчитан на администратора, кот�
 **exFAT особенно удобен, если один накопитель используется на компьютерах с Windows, Linux и macOS одновременно** — этот формат умеют читать и записывать все три системы. Если macOS вы не обслуживаете, exFAT не обязателен: на Windows и Linux подойдут NTFS или ext4, а при работе только с Windows — и другие привычные форматы. FAT32 также подходит: самый крупный файл сборки — модель; она меньше ограничения FAT32 в 4 ГБ на файл.
 
 ## Установка
-
-Однократная настройка реестра для текущего пользователя:
-
-```sh
-npm config set "@shah-man:registry" "https://gitverse.ru/api/packages/shah-man/npm/" --location=user
-```
-
-Затем установка или обновление:
-
-```sh
-npx -y @shah-man/qwen-portable@latest
-```
-
-На машине без этой настройки используйте самодостаточную команду:
 
 ```sh
 npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm/ @shah-man/qwen-portable@latest
