@@ -1,7 +1,7 @@
 # Portable Qwen Code
 
 ![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-0078D4?style=flat-square)
-![Версия](https://img.shields.io/badge/version-0.1.17-2563EB?style=flat-square)
+![Версия](https://img.shields.io/badge/version-0.1.18-2563EB?style=flat-square)
 ![Лицензия MIT](https://img.shields.io/badge/license-MIT-16A34A?style=flat-square)
 ![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)
 
@@ -76,7 +76,7 @@ Portable Qwen Code рассчитан на администратора, кот�
 ## Установка
 
 ```sh
-npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm/ @shah-man/qwen-portable@latest
+npx -y --registry=https://gitverse.ru/api/packages/shah-man/npm @shah-man/qwen-portable
 ```
 
 Для установки нужен Node.js 20 или новее. Если его нет, используйте bootstrap-скрипты из `5_setup/bootstrap/` — инструкция в [README-bootstrap.md](5_setup/bootstrap/README-bootstrap.md).
