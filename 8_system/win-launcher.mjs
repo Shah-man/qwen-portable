@@ -165,7 +165,7 @@ async function elevateInstall(rest) {
     process.env.PC_ELEVATE_BAT = bat;
     process.env.PC_ELEVATE_ARGS = rest.filter((x) => x !== '--elevated')
         .map((x) => /[\s"&|<>^]/.test(x) ? quoteCmd(x) : x).join(' ');
-    const script = "$a = '/d /c call \"' + $env:PC_ELEVATE_BAT + '\" --elevated ' + $env:PC_ELEVATE_ARGS; " +
+    const script = "$a = '/d /k call \"' + $env:PC_ELEVATE_BAT + '\" --elevated ' + $env:PC_ELEVATE_ARGS; " +
         "Start-Process -FilePath $env:ComSpec -ArgumentList $a -Verb RunAs";
     const r = spawnSync(ps, ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', script], {
         stdio: 'inherit', env: process.env, windowsHide: false,
@@ -764,18 +764,7 @@ function install(extraArgs) {
         return r.status ?? 1;
     } finally {
         removeSession(session);
-        pauseForLogs();
     }
-}
-
-// Keep the elevated installer window open so the final report and errors can be
-// read. Automation and real non-interactive launches (no TTY, or PC_NO_PAUSE)
-// still exit immediately.
-function pauseForLogs() {
-    if (!process.stdin.isTTY || !process.stdout.isTTY || process.env.PC_NO_PAUSE) return;
-    spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'pause'], {
-        stdio: 'inherit', windowsHide: false,
-    });
 }
 
 function applyTree(src, dest) {
