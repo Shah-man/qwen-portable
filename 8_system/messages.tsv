@@ -198,6 +198,10 @@ off_chat_title	en	== Offline helper: local Qwen3-1.7B (no internet, no password)
 off_chat_title	ru	== Офлайн-помощник: локальный Qwen3-1.7B (без интернета и пароля)
 off_server_info	en	   server: {0}, threads: {1}
 off_server_info	ru	   сервер: {0}, потоков: {1}
+off_loading	en	   loading the local model from the drive. First start in WinPE can take several minutes; please wait...
+off_loading	ru	   загрузка локальной модели с флешки. Первый запуск в WinPE может занять несколько минут, подождите...
+off_waiting	en	   still loading... {0} s
+off_waiting	ru	   всё ещё загружается... прошло {0} с
 off_server_failed	en	The server did not start. Log: {0}
 off_server_failed	ru	Сервер не поднялся. Лог: {0}
 off_ready	en	   ready. Commands: exit - quit, /clear - reset history.\n

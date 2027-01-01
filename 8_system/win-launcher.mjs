@@ -28,6 +28,23 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const sleepSync = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); } catch {} };
 const newId = () => process.pid + '-' + Date.now() + '-' + randomBytes(3).toString('hex');
 const norm = (p) => String(p).replace(/\\/g, '/').toLowerCase();
+const CHCP = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'chcp.com');
+
+function setUtf8Console() {
+    if (process.platform !== 'win32' || !existsSync(CHCP)) return null;
+    try {
+        const cur = spawnSync(CHCP, [], { encoding: 'latin1', windowsHide: true, timeout: 3000 });
+        const m = /(\d+)\s*$/.exec((cur.stdout || '').trim());
+        const old = m ? m[1] : null;
+        spawnSync(CHCP, ['65001'], { stdio: 'ignore', windowsHide: true, timeout: 3000 });
+        return old;
+    } catch { return null; }
+}
+
+function restoreConsole(old) {
+    if (!old || process.platform !== 'win32' || !existsSync(CHCP)) return;
+    try { spawnSync(CHCP, [old], { stdio: 'ignore', windowsHide: true, timeout: 3000 }); } catch {}
+}
 
 function waitChild(child) {
     return new Promise((resolve, reject) => {
@@ -38,9 +55,41 @@ function waitChild(child) {
 
 function makeSession(prefix, base = TMP_ROOT) {
     mkdirSync(base, { recursive: true });
+    sweepStaleSessions(base);
     const dir = path.join(base, prefix + '-' + newId());
     mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'owner.json'), JSON.stringify({
+        launcherPid: process.pid, kind: prefix, createdAt: new Date().toISOString(),
+    }));
+    startSessionWatcher(dir);
     return dir;
+}
+
+const sweptRoots = new Set();
+function sweepStaleSessions(base) {
+    if (sweptRoots.has(base)) return;
+    sweptRoots.add(base);
+    let entries;
+    try { entries = readdirSync(base, { withFileTypes: true }); } catch { return; }
+    for (const entry of entries) {
+        if (!entry.isDirectory() || !/^pc-(qwen|browser|offline|secrets|lang|pq|update|install)-/.test(entry.name)) continue;
+        const dir = path.join(base, entry.name);
+        try {
+            const owner = JSON.parse(readFileSync(path.join(dir, 'owner.json'), 'utf8'));
+            let alive = false;
+            for (const pid of [owner.launcherPid, owner.qwenPid]) {
+                if (!pid) continue;
+                try { process.kill(pid, 0); alive = true; break; } catch {}
+            }
+            if (!alive) rmSync(dir, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 });
+        } catch {
+            // Sessions from the first 0.1.26 preview had no owner.json. Only
+            // the offline prefix is known to be ours; leave other old dirs.
+            if (/^pc-offline-/.test(entry.name)) {
+                try { rmSync(dir, { recursive: true, force: true, maxRetries: 2, retryDelay: 100 }); } catch {}
+            }
+        }
+    }
 }
 
 function isolateEnvironment(session, { qwenHome = false } = {}) {
@@ -218,7 +267,7 @@ function updateBundledClient() {
     return true;
 }
 
-function saveCloudLogin(session) {
+async function saveCloudLogin(session) {
     const configCreds = path.join(session, 'config', 'subscription_credentials.json');
     const oldCreds = path.join(session, 's', 'subscription_credentials.json');
     const keyPub = path.join(SYS, 'key.pub');
@@ -228,7 +277,7 @@ function saveCloudLogin(session) {
     const tar = path.join(session, 's', 'new.tar');
     const part = path.join(SYS, 'secret.age.part');
     try {
-        packTar(path.join(session, 'config'), tar, ['subscription_credentials.json']);
+        await packTar(path.join(session, 'config'), tar, ['subscription_credentials.json']);
         const r = age(['-R', keyPub, '-o', part, tar], { stdio: 'ignore' });
         if (r.status !== 0 || !existsSync(part)) throw new Error('age failed');
         renameSync(part, path.join(SYS, 'secret.age'));
@@ -241,7 +290,6 @@ function saveCloudLogin(session) {
 
 async function cloud(extraArgs) {
     const session = makeSession('pc-qwen');
-    startSessionWatcher(session);
     isolateEnvironment(session, { qwenHome: true });
     const config = process.env.QWEN_HOME;
     try {
@@ -292,7 +340,7 @@ async function cloud(extraArgs) {
         process.on('SIGINT', () => {});
         let rc = 1;
         try { rc = await waitChild(child); } catch {}
-        saveCloudLogin(session);
+        await saveCloudLogin(session);
         console.log(msg('win_exiting'));
         return rc;
     } catch (error) {
@@ -392,7 +440,16 @@ async function offline(extraArgs) {
         const model = path.join(ROOT, '7_offline', 'models', 'Qwen3-1.7B-Q4_K_M.gguf');
         if (!existsSync(chat) || !existsSync(model)) { console.error(msg('win_offline_missing')); return 1; }
         mkdirSync(WORK, { recursive: true });
-        return runSync([chat, SYS, 'windows-x64', ...extraArgs], { cwd: ROOT });
+        const child = spawn(NODE_EXE, [chat, SYS, 'windows-x64', ...extraArgs], {
+            cwd: ROOT, stdio: 'inherit', env: process.env,
+        });
+        try {
+            const ownerFile = path.join(session, 'owner.json');
+            const owner = JSON.parse(readFileSync(ownerFile, 'utf8'));
+            owner.qwenPid = child.pid;
+            writeFileSync(ownerFile, JSON.stringify(owner));
+        } catch {}
+        return await waitChild(child);
     } finally { removeSession(session); }
 }
 
@@ -662,5 +719,22 @@ async function main() {
     }
 }
 
-main().then((code) => { process.exitCode = Number.isInteger(code) ? code : 1; })
-    .catch((error) => { console.error(error && error.stack ? error.stack : String(error)); process.exitCode = 1; });
+const noConsoleModes = new Set(['watch-session', 'apply-tree', 'uninstall']);
+async function runEntry() {
+    const oldCodePage = noConsoleModes.has(mode) ? null : setUtf8Console();
+    try {
+        const code = await main();
+        return Number.isInteger(code) ? code : 1;
+    } catch (error) {
+        console.error(error && error.stack ? error.stack : String(error));
+        return 1;
+    } finally {
+        restoreConsole(oldCodePage);
+    }
+}
+
+export { saveCloudLogin };
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+    runEntry().then((code) => { process.exitCode = code; });
+}

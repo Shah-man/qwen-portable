@@ -75,11 +75,18 @@ function libDir(serverExe) {
 }
 async function waitHealth(ms) {
     const end = Date.now() + ms;
+    const started = Date.now();
+    let nextNotice = 15000;
     while (Date.now() < end) {
         try {
             const r = await fetch(`${BASE}/health`, { signal: AbortSignal.timeout(2000) });
             if (r.ok) return true;
         } catch { /* not up */ }
+        const elapsed = Date.now() - started;
+        if (!ONCE && elapsed >= nextNotice && Date.now() < end) {
+            console.log(msg('off_waiting', Math.ceil(elapsed / 1000)));
+            nextNotice = elapsed + 30000;
+        }
         await new Promise((r) => setTimeout(r, 400));
     }
     return false;
@@ -100,13 +107,15 @@ const args = ['-m', MODEL, '--host', '127.0.0.1', '--port', String(PORT),
               '--chat-template-kwargs', '{"enable_thinking":false}'];
 console.log(msg('off_chat_title'));
 console.log(msg('off_server_info', BASE, threads));
+if (!ONCE) console.log(msg('off_loading'));
+const HEALTH_TIMEOUT = Math.max(30000, Number(process.env.PC_OFFLINE_START_TIMEOUT_MS) || 300000);
 let server = spawn(serverExe, args, { stdio: ['ignore', logFd, logFd], env });
-let up = await waitHealth(120000);
+let up = await waitHealth(HEALTH_TIMEOUT);
 if (!up && server.exitCode !== null) {
     const retry = args.filter((a, i) =>
         !(a === '--chat-template-kwargs' || args[i - 1] === '--chat-template-kwargs'));
     server = spawn(serverExe, retry, { stdio: ['ignore', logFd, logFd], env });
-    up = await waitHealth(120000);
+    up = await waitHealth(HEALTH_TIMEOUT);
 }
 if (!up) {
     console.error(msg('off_server_failed', path.join(tmp, 'server.log')));
