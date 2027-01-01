@@ -182,6 +182,8 @@ br_restored	en	   profile restored from the drive - you are already signed in.
 br_restored	ru	   профиль восстановлен с флешки — ты уже в аккаунте.
 br_new_profile	en	   new profile - sign in to your account (Continue with Google).
 br_new_profile	ru	   профиль новый — войди в аккаунт (Continue with Google).
+br_winpe_new_profile	en	   Windows PE: the ordinary Windows browser login is protected by your Windows user and cannot be used here. A temporary profile is opened; sign in for this session only. Your normal Windows profile will not be changed.
+br_winpe_new_profile	ru	   Windows PE: обычный вход браузера защищён учётной записью Windows и недоступен в этой среде. Открыт временный профиль: войди в аккаунт только для текущего сеанса. Обычный профиль Windows не изменится.
 br_close_saves	en	   close the browser - the profile is saved to the drive.
 br_close_saves	ru	   закрой браузер — профиль сохранится на флешку.
 br_minimize	en	   this window can be minimized; close it after the browser exits.

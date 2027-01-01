@@ -70,6 +70,16 @@ The cold source-checkout bootstrap on ordinary full Windows can still use
 Microsoft PowerShell to download the first Node runtime when the source has no
 bundled Node yet. That bootstrap is not used by an installed QWEN drive.
 
+In Windows PE the cloud Qwen is automatically started with the official
+`--screen-reader` plain-text mode, avoiding the OpenTUI animation that old WinPE
+console fonts cannot display. The offline helper ships its own Microsoft Visual
+C++ Runtime DLLs next to `llama-server.exe` and does not rely on the host
+runtime. Browser-profile cookies from ordinary Windows are protected by Windows
+DPAPI for that user and cannot be decrypted as SYSTEM in WinPE; the portable
+Chromium therefore uses a separate temporary profile in WinPE, never changes
+the ordinary Windows profile, and asks you to sign in for that WinPE session
+only.
+
 In addition to Windows and macOS, **Linux x86_64 with glibc 2.34+** is supported, including:
 
 - **ALT Linux** — current releases with glibc 2.34 or newer;

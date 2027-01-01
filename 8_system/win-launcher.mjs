@@ -29,6 +29,9 @@ const sleepSync = (ms) => { try { Atomics.wait(new Int32Array(new SharedArrayBuf
 const newId = () => process.pid + '-' + Date.now() + '-' + randomBytes(3).toString('hex');
 const norm = (p) => String(p).replace(/\\/g, '/').toLowerCase();
 const CHCP = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'chcp.com');
+const WINPE = process.platform === 'win32' && (process.env.TBWinPE === '1' ||
+    /^[xX]:([\\/]|$)/.test(process.env.SystemDrive || '') ||
+    /^[xX]:[\\/]/i.test(process.env.SystemRoot || ''));
 
 function setUtf8Console() {
     if (process.platform !== 'win32' || !existsSync(CHCP)) return null;
@@ -332,9 +335,14 @@ async function cloud(extraArgs) {
         mkdirSync(WORK, { recursive: true });
         const entry = path.join(QWEN, 'lib', 'cli-entry.js');
         const hook = path.join(SYS, 'lib', 'qwen-browser-hook.cjs');
+        // Old WinPE console fonts lack the glyphs used by OpenTUI's animated
+        // status line. Qwen's official plain-text accessibility mode avoids
+        // those artifacts while keeping the same interactive CLI and model.
+        const cliArgs = WINPE && !extraArgs.includes('--screen-reader')
+            ? [...extraArgs, '--screen-reader'] : extraArgs;
         const child = useHook
-            ? spawn(NODE_EXE, ['--require', hook, entry, ...extraArgs], { cwd: WORK, stdio: 'inherit', env: process.env })
-            : spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'call', path.join(QWEN, 'bin', 'qwen.cmd'), ...extraArgs],
+            ? spawn(NODE_EXE, ['--require', hook, entry, ...cliArgs], { cwd: WORK, stdio: 'inherit', env: process.env })
+            : spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'call', path.join(QWEN, 'bin', 'qwen.cmd'), ...cliArgs],
                 { cwd: WORK, stdio: 'inherit', env: process.env });
         writeFileSync(path.join(session, 'owner.json'), JSON.stringify({ qwenPid: child.pid, launcherPid: process.pid }));
         process.on('SIGINT', () => {});
@@ -366,9 +374,9 @@ async function browser(extraArgs) {
             return 1;
         }
         console.log(msg('br_title'));
-        console.log(msg('br_windows_temp'));
+        if (!WINPE) console.log(msg('br_windows_temp'));
         let restored = false;
-        if (existsSync(enc) && existsSync(keyAge)) {
+        if (!WINPE && existsSync(enc) && existsSync(keyAge)) {
             const id = path.join(session, 'age-id');
             const pt = path.join(session, 'profile.tar');
             try {
@@ -387,8 +395,9 @@ async function browser(extraArgs) {
         try {
             if (/^LANG=ru/m.test(readFileSync(path.join(SYS, 'lang.conf'), 'utf8'))) { lang = 'ru'; loc = 'ru-RU'; }
         } catch {}
-        console.log(msg(restored ? 'br_restored' : 'br_new_profile'));
-        console.log(msg('br_close_saves'));
+        if (WINPE) console.log(msg('br_winpe_new_profile'));
+        else console.log(msg(restored ? 'br_restored' : 'br_new_profile'));
+        if (!WINPE) console.log(msg('br_close_saves'));
         console.log(msg('br_windows_minimize'));
         let url = extraArgs.find((a) => !a.startsWith('-')) || process.env.PC_BROWSER_AUTH_URL || 'https://chat.qwen.ai';
         try {
@@ -406,7 +415,7 @@ async function browser(extraArgs) {
             const child = spawn(chrome, cargs, { cwd: session, stdio: 'ignore', env: process.env, windowsHide: false });
             await waitChild(child);
         } catch (error) { console.error(error.message); return 1; }
-        if (existsSync(keyPub)) {
+        if (!WINPE && existsSync(keyPub)) {
             const pt = path.join(session, 'profile.tar');
             const part = enc + '.part';
             const excluded = new Set(['default/cache', 'default/code cache', 'gpucache', 'singletonlock', 'singletonsocket', 'singletoncookie']);
