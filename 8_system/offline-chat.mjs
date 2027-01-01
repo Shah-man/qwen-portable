@@ -12,7 +12,7 @@
 // REPL commands: exit / quit / Ctrl+C to leave, /clear to reset history.
 
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, openSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, rmSync, readdirSync, copyFileSync, mkdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
@@ -36,6 +36,10 @@ const OFFLINE = path.join(ROOT, '..', '7_offline');
 const MODEL = path.join(OFFLINE, 'models', 'Qwen3-1.7B-Q4_K_M.gguf');
 const MODEL_ID = 'qwen3-1.7b';
 const IS_WIN = process.platform === 'win32';
+const WINPE = IS_WIN && (process.env.TBWinPE === '1' ||
+    /^[xX]:([\\/]|$)/.test(process.env.SystemDrive || '') ||
+    /^[xX]:[\\/]/i.test(process.env.SystemRoot || ''));
+const NO_MMAP = process.env.PC_OFFLINE_NO_MMAP === '1' || (WINPE && process.env.PC_OFFLINE_NO_MMAP !== '0');
 
 // pick a free port: a leftover server from another session must not hijack us
 async function portBusy(p) {
@@ -78,6 +82,7 @@ async function waitHealth(ms) {
     const started = Date.now();
     let nextNotice = 15000;
     while (Date.now() < end) {
+        if (serverError || (server && server.exitCode !== null)) return false;
         try {
             const r = await fetch(`${BASE}/health`, { signal: AbortSignal.timeout(2000) });
             if (r.ok) return true;
@@ -101,25 +106,63 @@ if (libs) {
     env.LD_LIBRARY_PATH = libs + (env.LD_LIBRARY_PATH ? path.delimiter + env.LD_LIBRARY_PATH : '');
     env.DYLD_LIBRARY_PATH = libs + (env.DYLD_LIBRARY_PATH ? path.delimiter + env.DYLD_LIBRARY_PATH : '');
 }
-const logFd = openSync(path.join(tmp, 'server.log'), 'a');
+const logPath = path.join(tmp, 'server.log');
+let serverError = null;
 const args = ['-m', MODEL, '--host', '127.0.0.1', '--port', String(PORT),
               '-c', '16384', '-t', String(threads), '--alias', MODEL_ID,
-              '--chat-template-kwargs', '{"enable_thinking":false}'];
+              '--reasoning', 'off'];
+if (NO_MMAP) args.push('--load-mode', 'none');
 console.log(msg('off_chat_title'));
 console.log(msg('off_server_info', BASE, threads));
 if (!ONCE) console.log(msg('off_loading'));
-const HEALTH_TIMEOUT = Math.max(30000, Number(process.env.PC_OFFLINE_START_TIMEOUT_MS) || 300000);
-let server = spawn(serverExe, args, { stdio: ['ignore', logFd, logFd], env });
+const HEALTH_TIMEOUT = Math.max(30000, Number(process.env.PC_OFFLINE_START_TIMEOUT_MS) || (WINPE ? 180000 : 120000));
+let server = null;
+function launchServer(serverArgs) {
+    serverError = null;
+    appendFileSync(logPath, `\n--- starting llama-server (${WINPE ? 'WinPE' : 'Windows'}${NO_MMAP ? ', no-mmap' : ''}) ---\n`);
+    server = spawn(serverExe, serverArgs, { stdio: ['ignore', 'pipe', 'pipe'], env });
+    server.on('error', (e) => {
+        serverError = e;
+        try { appendFileSync(logPath, `spawn error: ${e.message}\n`); } catch {}
+    });
+    const receive = (chunk) => {
+        try { appendFileSync(logPath, chunk); } catch {}
+    };
+    server.stdout.on('data', receive);
+    server.stderr.on('data', receive);
+}
+async function stopServer() {
+    if (!server) return;
+    try {
+        if (IS_WIN) spawnSync('taskkill', ['/T', '/F', '/PID', String(server.pid)], { stdio: 'ignore' });
+        else server.kill('SIGTERM');
+    } catch {}
+    await new Promise((r) => setTimeout(r, 700));
+}
+launchServer(args);
 let up = await waitHealth(HEALTH_TIMEOUT);
-if (!up && server.exitCode !== null) {
-    const retry = args.filter((a, i) =>
-        !(a === '--chat-template-kwargs' || args[i - 1] === '--chat-template-kwargs'));
-    server = spawn(serverExe, retry, { stdio: ['ignore', logFd, logFd], env });
+if (!up) {
+    if (!ONCE) console.log(msg('off_retry_slow'));
+    await stopServer();
+    const retry = [];
+    for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--chat-template-kwargs') { i++; continue; }
+        if (args[i] === '-t') { retry.push('-t', String(Math.min(4, threads))); i++; continue; }
+        if (args[i] === '-c') { retry.push('-c', '8192'); i++; continue; }
+        retry.push(args[i]);
+    }
+    launchServer(retry);
     up = await waitHealth(HEALTH_TIMEOUT);
 }
 if (!up) {
-    console.error(msg('off_server_failed', path.join(tmp, 'server.log')));
-    try { server.kill(); } catch { /* ignore */ }
+    let savedLog = logPath;
+    try {
+        savedLog = path.join(ROOT, '..', '9_work', 'offline-server-error.log');
+        mkdirSync(path.dirname(savedLog), { recursive: true });
+        copyFileSync(logPath, savedLog);
+    } catch {}
+    console.error(msg('off_server_failed', savedLog));
+    await stopServer();
     printCloseHint();
     rmSync(tmp, { recursive: true, force: true });
     process.exit(1);
