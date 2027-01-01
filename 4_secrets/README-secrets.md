@@ -16,8 +16,8 @@ itself is never stored.
 
 1. **Change password.** Enter the current password first. If it is correct, the
    manager asks for a new password twice. The saved sign-in and cookies remain in place.
-2. **Delete saved sign-in.** Enter the current password, then confirm with `YES`.
-   The password and encryption key are kept; you can sign in to Qwen again later.
+2. **Delete saved Qwen CLI sign-in.** Enter the current password, then confirm with `YES`.
+   The password, encryption key and saved browser session are kept; you can sign in to Qwen CLI again later.
 3. **Reset forgotten password.** The old password is not required because it is
    not stored. This removes the old `key.age`, `key.pub`, `secret.age`,
    `browser-profile.age` and `browser-session.age`, then creates a new password and an empty vault. The
@@ -55,7 +55,12 @@ itself is never stored.
    normally the same password. After the password is verified, the imported sign-in replaces
    the saved one inside `secret.age` and is encrypted with the current drive's
    key. The backup file itself is kept.
-7. **Exit.** Close the manager without changing anything.
+7. **Delete saved browser session.** Enter the current password, then confirm with `YES`.
+   This removes `browser-session.age` and the legacy `browser-profile.age`, so the
+   next browser launch asks you to sign in to the Qwen website again. The password,
+   encryption key and Qwen CLI sign-in (`secret.age`) are kept. Use it when you
+   want to sign out of the browser or reset a stale browser login.
+8. **Exit.** Close the manager without changing anything.
 
 The `qwen-secrets-backup-*.age` file is cross-platform: it is a standard age
 encrypted file and can be decrypted on Windows, Linux or macOS with the password

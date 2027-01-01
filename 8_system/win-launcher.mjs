@@ -514,9 +514,7 @@ async function browser(extraArgs) {
             console.log(msg('br_session_migrate'));
             legacyRestored = await restoreLegacyBrowserProfile(session, prof, legacyEnc, identity);
         }
-        if (haveSession) console.log(msg('br_session_restored'));
-        else if (!legacyRestored) console.log(msg('br_session_new'));
-        if (WINPE) console.log(msg('br_winpe_new_profile'));
+        if (!haveSession && !legacyRestored) console.log(msg('br_session_new'));
         console.log(msg('br_windows_minimize'));
         if (identityEphemeral && identity) rmSync(identity, { force: true });
         let url = extraArgs.find((a) => !a.startsWith('-')) || process.env.PC_BROWSER_AUTH_URL || 'https://chat.qwen.ai';

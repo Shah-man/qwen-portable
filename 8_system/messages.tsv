@@ -194,8 +194,8 @@ br_session_migrate	en	   launch: taking the sign-in from the existing browser pr
 br_session_migrate	ru	   запуск: переношу вход из существующего профиля браузера...
 br_unlock_session	en	   enter the QWEN password to unlock the saved browser session.
 br_unlock_session	ru	   введите пароль QWEN, чтобы открыть сохранённую сессию браузера.
-br_session_saved	en	   browser session saved to the drive (browser-session.age, encrypted).
-br_session_saved	ru	   сессия браузера сохранена на флешку (browser-session.age, зашифрована).
+br_session_saved	en	   browser session saved (browser-session.age, encrypted).
+br_session_saved	ru	   сессия браузера сохранена (browser-session.age, зашифрована).
 br_session_save_failed	en	   could not save the browser session to the drive.
 br_session_save_failed	ru	   не удалось сохранить сессию браузера на флешку.
 br_session_unlock_failed	en	   ERROR: could not unlock the saved browser session; check the password.

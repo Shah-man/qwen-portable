@@ -41,7 +41,8 @@ const T = {
         mChange: 'Change password',
         mExport: 'Export saved sign-in to an encrypted backup',
         mImport: 'Import sign-in from an encrypted backup',
-        mClear: 'Delete saved sign-in (keep password)',
+        mClear: 'Delete saved Qwen CLI sign-in (keep password)',
+        mClearBrowser: 'Delete saved browser session (keep password)',
         mReset: 'Reset forgotten password',
         mView: 'View saved sign-in data',
         mExit: 'Exit',
@@ -88,10 +89,13 @@ const T = {
         viewNoBackups: 'No saved backups were found in the 4_secrets folder.',
         viewBreadcrumb: 'Main menu  →  4. Viewing saved sign-in data',
         viewBack: 'Back',
-        clearConfirm: 'Delete saved sign-in and keep the current password? Type YES (0 or empty line cancels): ',
+        clearConfirm: 'Delete saved Qwen CLI sign-in and keep the current password? Type YES (0 or empty line cancels): ',
         yes: 'YES',
         clearFailed: 'Could not clear the saved sign-in.',
-        cleared: 'Saved sign-in deleted. The password and encryption key are preserved.',
+        cleared: 'Saved Qwen CLI sign-in deleted. The password and encryption key are preserved.',
+        clearBrowserConfirm: 'Delete saved browser session and keep the password and Qwen CLI sign-in? Type YES (0 or empty line cancels): ',
+        browserCleared: 'Saved browser session deleted. The password and Qwen CLI sign-in were preserved.',
+        browserClearFailed: 'Could not delete the saved browser session.',
         cancelled: 'Cancelled. Nothing was changed.',
         resetIncomplete: 'Reset was confirmed and the old encrypted data was removed, but the new password was not set. Run the setup again to create a new password.',
         pressEnterContinue: 'Press Enter to continue... ',
@@ -114,7 +118,8 @@ const T = {
         mChange: 'Сменить пароль',
         mExport: 'Экспортировать сохранённый вход в зашифрованную резервную копию',
         mImport: 'Импортировать вход из зашифрованной резервной копии',
-        mClear: 'Удалить сохранённый вход (пароль сохранить)',
+        mClear: 'Удалить сохранённый вход Qwen CLI (пароль сохранить)',
+        mClearBrowser: 'Удалить сохранённую сессию браузера (пароль сохранить)',
         mReset: 'Сбросить забытый пароль',
         mView: 'Просмотреть сохранённые данные входа',
         mExit: 'Выход',
@@ -161,10 +166,13 @@ const T = {
         viewNoBackups: 'Сохранённые резервные копии не найдены в папке 4_secrets.',
         viewBreadcrumb: 'Главное меню  →  4. Просмотр сохранённых данных',
         viewBack: 'Назад',
-        clearConfirm: 'Удалить сохранённый вход, оставив текущий пароль? Введите ДА (0 или пустая строка — отмена): ',
+        clearConfirm: 'Удалить сохранённый вход Qwen CLI, оставив текущий пароль? Введите ДА (0 или пустая строка — отмена): ',
         yes: 'ДА',
         clearFailed: 'Не удалось очистить сохранённый вход.',
-        cleared: 'Сохранённый вход удалён. Пароль и ключ шифрования сохранены.',
+        cleared: 'Сохранённый вход Qwen CLI удалён. Пароль и ключ шифрования сохранены.',
+        clearBrowserConfirm: 'Удалить сохранённую сессию браузера, оставив пароль и вход Qwen CLI? Введите ДА (0 или пустая строка — отмена): ',
+        browserCleared: 'Сохранённая сессия браузера удалена. Пароль и вход Qwen CLI сохранены.',
+        browserClearFailed: 'Не удалось удалить сохранённую сессию браузера.',
         cancelled: 'Отменено. Ничего не изменено.',
         resetIncomplete: 'Сброс был подтверждён и старые зашифрованные данные удалены, но новый пароль не задан. Запустите настройку снова, чтобы создать новый пароль.',
         pressEnterContinue: 'Нажмите Enter, чтобы продолжить... ',
@@ -198,10 +206,10 @@ const t = (key, ...values) => {
 if (args.includes('-h') || args.includes('--help')) {
     if (lang === 'ru') {
         console.log('Использование: pq secrets [команда] [--lang en|ru]');
-        console.log('Команды: view, view-backup, export, import, change-password, delete, reset');
+        console.log('Команды: view, view-backup, export, import, change-password, delete, delete-browser, reset');
     } else {
         console.log('usage: pq secrets [command] [--lang en|ru]');
-        console.log('commands: view, view-backup, export, import, change-password, delete, reset');
+        console.log('commands: view, view-backup, export, import, change-password, delete, delete-browser, reset');
     }
     process.exit(0);
 }
@@ -740,6 +748,31 @@ async function clearVault() {
     } finally { cleanupTemp(); }
 }
 
+async function clearBrowserSession() {
+    const unlocked = await unlock();
+    if (!unlocked) return false;
+    try {
+        const answer = (await ask('\n  ' + t('clearBrowserConfirm'))).trim();
+        if (answer !== t('yes')) {
+            console.log('\n  ' + t('cancelled') + '\n');
+            return false;
+        }
+        let failed = false;
+        for (const file of [SESSION_AGE, PROFILE_AGE]) {
+            for (const target of [file, file + '.part']) {
+                try { rmSync(target, { force: true }); }
+                catch { failed = true; }
+            }
+        }
+        if (failed) {
+            console.error('\n  ' + t('browserClearFailed') + '\n');
+            return false;
+        }
+        console.log('\n  ' + t('browserCleared') + '\n');
+        return true;
+    } finally { cleanupTemp(); }
+}
+
 async function resetVault() {
     console.log('\n  ' + t('resetWarning') + '\n');
     const answer = (await ask('  ' + t('resetConfirm'))).trim();
@@ -809,7 +842,8 @@ async function interactive() {
         console.log('    4) ' + t('mView'));
         console.log('    5) ' + t('mExport'));
         console.log('    6) ' + t('mImport'));
-        console.log('    7) ' + t('mExit') + '\n');
+        console.log('    7) ' + t('mClearBrowser'));
+        console.log('    8) ' + t('mExit') + '\n');
         const c = await ask('  ' + t('choice'));
         if (c === '1') { await changePassword(); await backToMainMenu(); continue; }
         if (c === '2') { await clearVault(); await backToMainMenu(); continue; }
@@ -834,7 +868,12 @@ async function interactive() {
             await backToMainMenu();
             continue;
         }
-        if (c === '7') { console.log('  ' + t('goodbye')); return 0; }
+        if (c === '7') {
+            await clearBrowserSession();
+            await backToMainMenu();
+            continue;
+        }
+        if (c === '8') { console.log('  ' + t('goodbye')); return 0; }
         console.error('  ' + t('bad') + '\n');
         await backToMainMenu();
     }
@@ -870,6 +909,7 @@ async function runCommand(command) {
     if (command === 'view-backup') return await viewBackupCommand();
     if (command === 'change-password') return await changePassword();
     if (command === 'delete') return await clearVault();
+    if (command === 'delete-browser') return await clearBrowserSession();
     if (command === 'reset') return await resetVault();
     if (command === 'export') {
         const unlocked = await unlock();
