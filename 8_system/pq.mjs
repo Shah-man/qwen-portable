@@ -256,10 +256,9 @@ if (command === 'help' || command === '-h' || command === '--help') {
         const rest = argv.slice(1);
         let file, a;
         if (process.platform === 'win32') {
-            file = process.env.ComSpec || 'cmd.exe';
-            const bat = path.join(ROOT, dir, 'Windows.bat');
-            // CALL accepts a quoted batch path even when it contains () and &.
-            a = ['/d', '/c', 'call', bat, ...rest];
+            file = process.execPath;
+            const coreMode = { cloud: 'cloud', browser: 'browser', offline: 'offline', secrets: 'secrets' }[command];
+            a = [path.join(ROOT, '8_system', 'win-launcher.mjs'), coreMode, ...rest];
         } else if (process.platform === 'darwin') {
             file = '/bin/sh';
             a = [path.join(ROOT, dir, 'macOS.command'), ...rest];

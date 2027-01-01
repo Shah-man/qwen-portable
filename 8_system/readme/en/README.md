@@ -51,9 +51,24 @@ One drive contains components for every supported platform. On a given computer,
 
 | OS | Architecture | Requirements | Launch |
 |---|---|---|---|
-| **Windows 10 / 11** | x64 | Windows 10 **1803 or newer**, Windows 11. Requires the built-in `curl.exe`, `tar.exe` and PowerShell. On Windows ARM64, x64 applications can run through emulation; there is no native ARM64 build. | `2_cloud-start\Windows.bat`, `3_offline-start\Windows.bat`, `1_browser-start\Windows.bat` |
+| **Windows 10 / 11 / WinPE** | x64 | Windows 10 **1803 or newer**, Windows 11 and CMD-only Windows PE admin images. Installed launchers use the bundled Node.js and need no PowerShell, curl, tar or other host utilities. On Windows ARM64, x64 applications can run through emulation; there is no native ARM64 build. | `2_cloud-start\Windows.bat`, `3_offline-start\Windows.bat`, `1_browser-start\Windows.bat` |
 | **Linux** | x86_64 | Linux kernel and **glibc 2.34 or newer**. Alpine/musl, 32-bit systems and ARM are not supported. | `2_cloud-start/Linux.sh`, `3_offline-start/Linux.sh`, `1_browser-start/Linux.sh` |
 | **macOS** | Apple Silicon (arm64) | Apple Silicon Macs only. Intel Macs (x86_64) are not supported. | `2_cloud-start/macOS.command`, `3_offline-start/macOS.command`, `1_browser-start/macOS.command` |
+
+### Windows launchers: cmd.exe, PowerShell and WinPE
+
+All manual Windows `.bat` files (cloud, browser, offline, secrets, both language
+switchers, `pq`, backup/restore, install/update and uninstall) use one shared
+Node engine. The bundled `node.exe` is enough: double-clicking in Explorer,
+running from `cmd.exe` or PowerShell, and working from a CMD-only Windows PE
+admin image follow the same path and provide the same features. PowerShell,
+`curl.exe`, `tar.exe`, `forfiles`, `fc`, `xcopy` and `robocopy` are not required
+for the installed portable drive. Tar packing/unpacking, network checks,
+credential comparison and file cleanup run in Node.
+
+The cold source-checkout bootstrap on ordinary full Windows can still use
+Microsoft PowerShell to download the first Node runtime when the source has no
+bundled Node yet. That bootstrap is not used by an installed QWEN drive.
 
 In addition to Windows and macOS, **Linux x86_64 with glibc 2.34+** is supported, including:
 
@@ -210,6 +225,8 @@ Login backups are saved automatically in `4_secrets/`. To import a saved login, 
 | Downloaded components | `8_system/bin/`, `8_system/browser/`, `7_offline/` |
 
 On your drive, logins, keys and the browser profile are stored only in encrypted form. They cannot be used without your password, so losing the drive itself does not mean losing the account. A strong password and a backup of the encrypted data protect you from unnecessary worry.
+
+On Windows, every launcher keeps its session data on the drive under `9_work\tmp\pc-*`: TEMP/TMP, config, Node compile cache, decrypted credentials while running, and temporary browser profiles never go to the host profile or RAM disk. Normal exit deletes that session; a small Node watcher removes it if the console is closed abnormally. Nothing is installed on the host, no service or scheduled task is created, and the saved sign-in/profile are written back only in encrypted form.
 
 Files in `9_work/` are not encrypted while QWEN is installed: they are ordinary working projects you can save or move. When you remove QWEN with the standard remover and choose a backup, they are packed into an encrypted `9_work.tar.age` under your existing password; the backup cannot be opened without it.
 

@@ -10,7 +10,7 @@ const { syncBuiltinESMExports } = require('node:module');
 const { promisify } = require('node:util');
 
 const root = path.resolve(__dirname, '..');          // 8_system/
-const browserScript = path.join(root, 'browser-open.ps1');
+const launcher = path.join(root, 'win-launcher.mjs');
 const originalExecFile = cp.execFile;
 const originalSpawn = cp.spawn;
 const originalSpawnSync = cp.spawnSync;
@@ -50,14 +50,12 @@ function openPortable(url) {
         }
         return;
     }
-    trace('opening browser launcher in a separate console');
-    // A plain detached Node child has no console and PowerShell silently exits.
+    trace('opening Node browser launcher in a separate console');
     // `cmd /c start` creates a real visible console for the age prompt and our
     // browser status messages. The URL travels via env, so `&` stays intact.
     const comspec = process.env.ComSpec || process.env.COMSPEC || 'C:\\Windows\\System32\\cmd.exe';
     const child = originalSpawn(comspec, [
-        '/d', '/c', 'start', '', 'powershell.exe', '-NoProfile', '-ExecutionPolicy',
-        'Bypass', '-File', browserScript,
+        '/d', '/c', 'start', '', process.execPath, launcher, 'browser',
     ], {
         detached: false, stdio: 'ignore', windowsHide: false,
         env: { ...process.env, PC_BROWSER_AUTH_URL: url, NODE_OPTIONS: '' },

@@ -23,6 +23,7 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { msg, OUTPUT_LANGUAGE } from './i18n.mjs';
 import { useNativeProxy } from './lib/proxy-env.mjs';
+import { unzip } from './lib/unzip.mjs';
 
 if (process.env.PC_QWEN_NO_UPDATE !== '1') useNativeProxy(import.meta.url);
 
@@ -94,6 +95,7 @@ async function download(url, dst) {
 
 function extract(archive, dest) {
     mkdirSync(dest, { recursive: true });
+    if (process.platform === 'win32' && /\.zip$/i.test(archive)) return unzip(archive, dest);
     const args = process.platform === 'win32'
         ? ['-xf', archive, '-C', dest]
         : ['-xzf', archive, '-C', dest];

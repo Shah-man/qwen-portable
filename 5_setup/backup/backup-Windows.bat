@@ -1,5 +1,5 @@
 @echo off
-rem backup-Windows.bat - QWEN backup menu in QWEN; restores this backup when run inside a backup.
+rem QWEN encrypted backup menu; inside a backup this restores that backup.
 setlocal
 set "HERE=%~dp0"
 set "INST=%HERE%installer\5_setup\install-qwen-portable.bat"
@@ -22,5 +22,10 @@ if exist "%HERE%lang.conf" (
 set "TARGET_NAME=QWEN"
 if exist "%HERE%target-name.txt" set /p TARGET_NAME=<"%HERE%target-name.txt"
 set "DEST=%~dp0..\%TARGET_NAME%"
+set "BNODE=%HERE%installer\8_system\bin\windows-x64\qwen-code\node\node.exe"
+if exist "%BNODE%" (
+  "%BNODE%" "%HERE%installer\8_system\win-launcher.mjs" install "%DEST%" --lang %LANG% --restore "%HERE%"
+  exit /b %ERRORLEVEL%
+)
 call "%INST%" "%DEST%" --lang %LANG% --restore "%HERE%"
 exit /b %ERRORLEVEL%

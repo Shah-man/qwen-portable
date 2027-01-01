@@ -174,8 +174,8 @@ br_title	en	== Portable Qwen browser (ungoogled-chromium) ==
 br_title	ru	== Портативный браузер Qwen (ungoogled-chromium) ==
 br_ram_cookies	en	   profile in RAM; cookies are saved to the drive (encrypted).
 br_ram_cookies	ru	   профиль в RAM; cookies сохраняются на флешку (зашифровано).
-br_windows_temp	en	   temporary profile is on disk (%TEMP%); cookies are saved to the drive encrypted and the temp profile is deleted on exit.
-br_windows_temp	ru	   временный профиль на диске (%TEMP%); cookies сохраняются на флешку зашифровано, временный профиль удаляется при выходе.
+br_windows_temp	en	   temporary profile is on the drive; cookies are saved encrypted and the temp profile is deleted on exit.
+br_windows_temp	ru	   временный профиль находится на флешке; cookies сохраняются туда зашифрованными, временный профиль удаляется при выходе.
 br_windows_minimize	en	   this window can be minimized while the browser is open.
 br_windows_minimize	ru	   это окно можно свернуть, пока браузер открыт.
 br_restored	en	   profile restored from the drive - you are already signed in.

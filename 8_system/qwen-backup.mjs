@@ -19,9 +19,12 @@ import {
     readdirSync, mkdtempSync, renameSync, cpSync, readFileSync, writeFileSync,
 } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import path from 'node:path';
+import { createTar, extractTar } from './lib/tar.mjs';
 
 // Existing QWEN key pairs are classic X25519. age 1.4 emits an English
 // post-quantum advisory on every use; the backup UI should stay localized.
@@ -133,6 +136,32 @@ export async function checkPassword(qwen) {
 async function encryptWork(qwen, backupDir, runner) {
     const part = path.join(backupDir, '9_work.tar.age.part');
     const final = path.join(backupDir, '9_work.tar.age');
+    if (process.platform === 'win32') {
+        const age = spawn(runner.path, ['-R', path.join(qwen, '8_system', 'key.pub'), '-o', part], {
+            stdio: ['pipe', 'ignore', 'inherit'],
+        });
+        const ageDone = waitChild(age);
+        age.stdin.on('error', () => {});
+        let pipeError = null;
+        try {
+            await pipeline(Readable.from(createTar(qwen, ['9_work'])), age.stdin);
+        } catch (error) {
+            pipeError = error;
+        }
+        let ageResult;
+        try { ageResult = await ageDone; } catch (error) {
+            rmSync(part, { force: true });
+            throw error;
+        }
+        if (pipeError || ageResult.code !== 0) {
+            rmSync(part, { force: true });
+            throw pipeError || new Error('age failed');
+        }
+        rmSync(final, { force: true });
+        renameSync(part, final);
+        chmodSafe(final, 0o600);
+        return;
+    }
     const tar = spawn(tarBinary(), ['-cf', '-', '-C', qwen, '9_work'], {
         stdio: ['ignore', 'pipe', 'inherit'],
     });
@@ -202,6 +231,15 @@ function copyInstallerSource(qwen, backupDir) {
     }
     for (const name of ['lib', 'defaults', 'readme']) {
         copyDirIfExists(path.join(sysSrc, name), path.join(sysDst, name));
+    }
+    if (process.platform === 'win32') {
+        // The restore launcher must run in a CMD-only admin image where
+        // PowerShell cannot bootstrap Node. One bundled node.exe is sufficient:
+        // installer-qwen-portable.mjs downloads every component through fetch.
+        copyIfExists(
+            path.join(sysSrc, 'bin', 'windows-x64', 'qwen-code', 'node', 'node.exe'),
+            path.join(sysDst, 'bin', 'windows-x64', 'qwen-code', 'node', 'node.exe'),
+        );
     }
 
     const required = [
@@ -329,10 +367,13 @@ export async function restoreBackup(backupDir, targetDir) {
                 '-d', '-i', path.join(backupDir, 'key.age'), '-o', plainTar, archive,
             ], { stdio: ['inherit', 'ignore', 'inherit'] });
             if (decrypted.code !== 0) throw new Error('could not decrypt 9_work');
-            const untarred = await runProcess(tarBinary(), ['-xf', plainTar, '-C', tempDir], {
-                stdio: ['ignore', 'ignore', 'inherit'],
-            });
-            if (untarred.code !== 0) throw new Error('could not extract 9_work');
+            if (process.platform === 'win32') await extractTar(plainTar, tempDir);
+            else {
+                const untarred = await runProcess(tarBinary(), ['-xf', plainTar, '-C', tempDir], {
+                    stdio: ['ignore', 'ignore', 'inherit'],
+                });
+                if (untarred.code !== 0) throw new Error('could not extract 9_work');
+            }
             const extracted = path.join(tempDir, '9_work');
             if (!existsSync(extracted)) throw new Error('backup has no 9_work directory');
             removeEmptyWork(targetDir);
@@ -395,10 +436,13 @@ export async function restoreData(backupDir, targetDir) {
                 '-d', '-i', path.join(backupDir, 'key.age'), '-o', plainTar, archive,
             ], { stdio: ['inherit', 'ignore', 'inherit'] });
             if (decrypted.code !== 0) throw new Error('could not decrypt 9_work');
-            const untarred = await runProcess(tarBinary(), ['-xf', plainTar, '-C', tempDir], {
-                stdio: ['ignore', 'ignore', 'inherit'],
-            });
-            if (untarred.code !== 0) throw new Error('could not extract 9_work');
+            if (process.platform === 'win32') await extractTar(plainTar, tempDir);
+            else {
+                const untarred = await runProcess(tarBinary(), ['-xf', plainTar, '-C', tempDir], {
+                    stdio: ['ignore', 'ignore', 'inherit'],
+                });
+                if (untarred.code !== 0) throw new Error('could not extract 9_work');
+            }
             const extracted = path.join(tempDir, '9_work');
             if (!existsSync(extracted)) throw new Error('backup has no 9_work directory');
             const oldWork = path.join(tempDir, 'old-9_work');

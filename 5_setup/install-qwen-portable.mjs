@@ -20,6 +20,7 @@ import { getText, getJson, download, ensureFile, netBytes, sha256File } from '..
 import * as ui from '../8_system/lib/ui.mjs';
 import { unzip } from '../8_system/lib/unzip.mjs';
 import { setPortableTarModes, extractTarGzPortable, packPortableTarGz } from '../8_system/lib/tar-modes.mjs';
+import { packTar as packTarPortable, extractTar as extractTarPortable } from '../8_system/lib/tar.mjs';
 import { msg, useLang } from '../8_system/i18n.mjs';
 import { useNativeProxy } from '../8_system/lib/proxy-env.mjs';
 import { isBackupDir, restoreBackup, restoreData, targetHasData } from '../8_system/qwen-backup.mjs';
@@ -650,7 +651,8 @@ async function shipStagedToTarget(stagedRoot, finalRoot) {
     }, 400);
 
     try {
-        await runTarAsync(['-cf', localBundle, '-C', stagedRoot, '.']);
+        if (process.platform === 'win32') await packTarPortable(stagedRoot, localBundle, readdirSync(stagedRoot));
+        else await runTarAsync(['-cf', localBundle, '-C', stagedRoot, '.']);
     } finally {
         clearInterval(packTimer);
     }
@@ -694,7 +696,8 @@ async function shipStagedToTarget(stagedRoot, finalRoot) {
     try {
         await copyFileInBackground(localBundle, remoteBundle);
         rmSync(localBundle, { force: true });
-        await runTarAsync(['-xf', remoteBundle, '-C', unpackTmp]);
+        if (process.platform === 'win32') await extractTarPortable(remoteBundle, unpackTmp);
+        else await runTarAsync(['-xf', remoteBundle, '-C', unpackTmp]);
         if (!existsSync(path.join(unpackTmp, '8_system'))) {
             die('Unpacked archive is missing 8_system/ directory');
         }
@@ -824,19 +827,10 @@ const upToDate = (k, v, files) =>
 async function extract(file, dest) {
     mkdirSync(dest, { recursive: true });
     if (file.endsWith('.zip')) return unzip(file, dest);
-    // On Windows, an elevated installer should use the fast native bsdtar path.
-    // Without elevation tar fails on Linux symlinks; only then fall back to the
-    // portable extractor, which materialises links as regular files. This also
+    // Windows always uses the pure Node extractor: WinPE and restricted admin
+    // images do not provide tar.exe. It materialises links as regular files and
     // works on FAT/exFAT/NTFS without Administrator or Developer Mode.
     if (process.platform === 'win32' && /\.(tar\.gz|tgz)$/i.test(file)) {
-        try {
-            execFileSync('tar', ['-xf', file, '-C', dest], { stdio: 'ignore' });
-            return;
-        } catch {
-            // Discard a possibly partial native extraction before retrying.
-            rmSync(dest, { recursive: true, force: true });
-            mkdirSync(dest, { recursive: true });
-        }
         const label = msg('inst_unpacking', path.basename(file));
         const totalBytes = statSync(file).size;
         let lastTime = Date.now(), lastBytes = 0, shown = false;
@@ -1570,7 +1564,7 @@ function buildScripts() {
             // Keep this outside CACHE: on success CACHE is removed before the
             // process exits, while this copy must survive until the exit handler
             // has finished applying the updated setup files.
-            const deferredDir = path.join(os.tmpdir(), 'qwen-deferred-setup-' + process.pid + '-' + Date.now());
+            const deferredDir = path.join(SYS, '.deferred-setup-' + process.pid + '-' + Date.now());
             rmSync(deferredDir, { recursive: true, force: true });
             copyTree(tmp, deferredDir);
             rmSync(tmp, { recursive: true, force: true });
@@ -1578,8 +1572,18 @@ function buildScripts() {
             deferred = true;
             process.on('exit', () => {
                 try {
-                    const helper = `set s="${deferredDir}" & set d="${setupDst}" & ping -n 2 127.0.0.1 >nul & robocopy "%s%" "%d%" /E /IS /IT >nul & rmdir /s /q "%s%"`;
-                    execFileSync('cmd.exe', ['/d', '/c', helper], { stdio: 'ignore', windowsHide: true });
+                    if (process.platform === 'win32') {
+                        const nodeBin = path.join(TARGET_TOP, '8_system', 'bin', 'windows-x64',
+                            'qwen-code', 'node', 'node.exe');
+                        const launcher = path.join(TARGET_TOP, '8_system', 'win-launcher.mjs');
+                        const child = spawn(nodeBin, [launcher, 'apply-tree', deferredDir, setupDst], {
+                            detached: true, stdio: 'ignore', windowsHide: true,
+                        });
+                        child.unref();
+                    } else {
+                        const helper = `set s="${deferredDir}" & set d="${setupDst}" & ping -n 2 127.0.0.1 >nul & robocopy "%s%" "%d%" /E /IS /IT >nul & rmdir /s /q "%s%"`;
+                        execFileSync('cmd.exe', ['/d', '/c', helper], { stdio: 'ignore', windowsHide: true });
+                    }
                 } catch {} finally {
                     try { rmSync(deferredDir, { recursive: true, force: true }); } catch {}
                 }

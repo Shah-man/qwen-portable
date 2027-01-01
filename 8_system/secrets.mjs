@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { encryptPassphrase, decryptPassphrase } from './lib/age-pass.mjs';
+import { packTar, extractTar } from './lib/tar.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const KEY_AGE = path.join(ROOT, 'key.age');
@@ -361,12 +362,14 @@ function makeTemp() {
     return activeTemp;
 }
 
-function makeEmptyVault(tmp, output, pubFile) {
+async function makeEmptyVault(tmp, output, pubFile) {
     const vault = path.join(tmp, 'empty');
     mkdirSync(vault, { recursive: true });
     writeFileSync(path.join(vault, 'empty.marker'), 'portable-qwen\n');
     const archive = path.join(tmp, 'secret.tar');
-    if (!run(TAR, ['-cf', archive, '-C', vault, 'empty.marker'], true)) return false;
+    if (process.platform === 'win32') {
+        try { await packTar(vault, archive, ['empty.marker']); } catch { return false; }
+    } else if (!run(TAR, ['-cf', archive, '-C', vault, 'empty.marker'], true)) return false;
     return run(AGE, ['-R', pubFile, '-o', output, archive], true);
 }
 
@@ -390,7 +393,7 @@ async function createFirstRun(afterReset = false) {
         }
         writeFileSync(encryptedKey, encryptPassphrase(readFileSync(identity), password));
         if (!existsSync(encryptedKey) || statSync(encryptedKey).size < 16) throw new Error('missing encrypted key');
-        if (!makeEmptyVault(tmp, encryptedSecret, pub)) throw new Error('cannot create empty vault');
+        if (!await makeEmptyVault(tmp, encryptedSecret, pub)) throw new Error('cannot create empty vault');
         put(pub, KEY_PUB);
         put(encryptedKey, KEY_AGE);
         put(encryptedSecret, SECRET_AGE);
@@ -473,8 +476,14 @@ async function viewVault(tmp, identity) {
     const archive = path.join(tmp, 'view.tar');
     const vault = path.join(tmp, 'view-vault');
     mkdirSync(vault, { recursive: true });
-    if (!run(AGE, ['-d', '-i', identity, '-o', archive, SECRET_AGE], true) ||
-        !run(TAR, ['-xf', archive, '-C', vault], true)) {
+    if (!run(AGE, ['-d', '-i', identity, '-o', archive, SECRET_AGE], true)) {
+        console.error('\n  ' + t('viewFailed') + '\n');
+        return false;
+    }
+    try {
+        if (process.platform === 'win32') await extractTar(archive, vault);
+        else if (!run(TAR, ['-xf', archive, '-C', vault], true)) throw new Error('tar failed');
+    } catch {
         console.error('\n  ' + t('viewFailed') + '\n');
         return false;
     }
@@ -623,7 +632,9 @@ async function importVault(tmp, identity) {
     const archive = path.join(tmp, 'secret.tar');
     const output = path.join(tmp, 'secret.new.age');
     const check = path.join(tmp, 'check.tar');
-    if (!run(TAR, ['-cf', archive, '-C', vault, 'subscription_credentials.json'], true)) return 'failed';
+    if (process.platform === 'win32') {
+        try { await packTar(vault, archive, ['subscription_credentials.json']); } catch { return 'failed'; }
+    } else if (!run(TAR, ['-cf', archive, '-C', vault, 'subscription_credentials.json'], true)) return 'failed';
     if (!run(AGE, ['-R', KEY_PUB, '-o', output, archive], true)) return 'failed';
     if (!run(AGE, ['-d', '-i', identity, '-o', check, output], true)) return 'failed';
     put(output, SECRET_AGE);
@@ -639,8 +650,14 @@ async function exportVault(tmp, identity, password) {
     const archive = path.join(tmp, 'export.tar');
     const vault = path.join(tmp, 'export-vault');
     mkdirSync(vault, { recursive: true });
-    if (!run(AGE, ['-d', '-i', identity, '-o', archive, SECRET_AGE], true) ||
-        !run(TAR, ['-xf', archive, '-C', vault], true)) {
+    if (!run(AGE, ['-d', '-i', identity, '-o', archive, SECRET_AGE], true)) {
+        console.error('\n  ' + t('exportFailed') + '\n');
+        return false;
+    }
+    try {
+        if (process.platform === 'win32') await extractTar(archive, vault);
+        else if (!run(TAR, ['-xf', archive, '-C', vault], true)) throw new Error('tar failed');
+    } catch {
         console.error('\n  ' + t('exportFailed') + '\n');
         return false;
     }
@@ -711,7 +728,7 @@ async function clearVault() {
         }
         const encrypted = path.join(tmp, 'empty.age');
         const check = path.join(tmp, 'check.tar');
-        if (!makeEmptyVault(tmp, encrypted, KEY_PUB) ||
+        if (!await makeEmptyVault(tmp, encrypted, KEY_PUB) ||
             !run(AGE, ['-d', '-i', path.join(tmp, 'identity.txt'), '-o', check, encrypted], true)) {
             console.error('\n  ' + t('clearFailed') + '\n');
             return false;
