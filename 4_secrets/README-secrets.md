@@ -47,14 +47,19 @@ itself is never stored.
    no file is created. The backup is protected by the password in effect at
    export time; after a password change older backups still need their old
    password. The encrypted backup can be copied and stored separately from the
-   USB drive.
+   USB drive. When a portable browser session exists, it is included in the
+   backup as well, so the browser login can be restored together with the
+   Qwen CLI sign-in.
 6. **Import sign-in from an encrypted backup.** Enter the current vault password
    first. The manager then finds backups in the `4_secrets/` folder automatically
    (and offers a list if there are several). Enter the backup password that was
    in effect when it was exported; for a backup made on this same drive it is
    normally the same password. After the password is verified, the imported sign-in replaces
    the saved one inside `secret.age` and is encrypted with the current drive's
-   key. The backup file itself is kept.
+   key. If the backup contains a browser session, it is restored to
+   `browser-session.age` and re-encrypted with the current drive's key as well.
+   Older backups without a browser session import only the sign-in and leave the
+   current browser session unchanged. The backup file itself is kept.
 7. **Delete saved browser session.** Enter the current password, then confirm with `YES`.
    This removes `browser-session.age` and the legacy `browser-profile.age`, so the
    next browser launch asks you to sign in to the Qwen website again. The password,
@@ -68,8 +73,10 @@ used at export time. The official `age` tool can do it with
 `age -d -o subscription_credentials.json qwen-secrets-backup-….age`. To import
 through the manager, choose **6** in its menu and place the backup file (keep its
 name) in the `4_secrets/` folder of the QWEN where you want to restore it. Other
-folders are not scanned. The backup contains only the saved Qwen sign-in, not
-   settings, `9_work/`, the browser session or the browser profile.
+folders are not scanned. New backups contain the saved Qwen CLI sign-in and,
+when present, the portable browser session. Settings, `9_work/` and the legacy
+browser profile are not included. Older backups remain readable and import only
+the saved Qwen CLI sign-in.
 
 At first launch, `2_cloud-start` or `1_browser-start` opens this manager
 automatically. It asks you to create a password and an encrypted vault. Input is hidden and the password is

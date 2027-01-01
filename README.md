@@ -74,10 +74,11 @@ Cloud Qwen starts with the unmodified factory interface of Qwen Code. The offlin
 helper ships its own Microsoft Visual C++ Runtime DLLs next to `llama-server.exe`
 and does not rely on the host runtime. The browser Qwen session (cookies and site
 localStorage) is stored encrypted in `8_system/browser-session.age` and is
-transferred between ordinary Windows and WinPE through Chromium's local DevTools
-interface, without Windows DPAPI. The temporary browser profile is deleted on
-exit. The old `browser-profile.age` is used only for the first sign-in migration
-on the same Windows account and is never changed.
+transferred between Windows, WinPE, Linux and macOS through Chromium's local
+DevTools interface (on Windows, without Windows DPAPI). The temporary browser
+profile is deleted on exit. On Windows the old `browser-profile.age` is used only
+for the first sign-in migration on the same Windows account and is never changed;
+on Linux and macOS it is still maintained as a compatibility profile.
 
 In addition to Windows and macOS, **Linux x86_64 with glibc 2.34+** is supported, including:
 

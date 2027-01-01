@@ -75,10 +75,12 @@ Portable Qwen Code рассчитан на администратора, кот�
 Офлайн-помощник содержит собственные DLL Microsoft Visual C++ Runtime рядом с
 `llama-server.exe`, поэтому не зависит от установленного runtime на хосте.
 Сессия браузера Qwen (cookies и localStorage сайта) хранится на флешке в
-зашифрованном `8_system/browser-session.age` и переносится между обычной Windows
-и WinPE через локальный DevTools Chromium, без Windows DPAPI. Временный профиль
-браузера удаляется при выходе. Старый `browser-profile.age` используется только
-для первого переноса входа на той же учётной записи Windows и не изменяется.
+зашифрованном `8_system/browser-session.age` и переносится между Windows, WinPE,
+Linux и macOS через локальный DevTools Chromium (в Windows — без Windows DPAPI).
+Временный профиль браузера удаляется при выходе. В Windows старый
+`browser-profile.age` используется только для первого переноса входа на той же
+учётной записи Windows и не изменяется; в Linux и macOS он по-прежнему
+сохраняется как совместимый профиль.
 
 Кроме Windows и macOS, поддерживается **Linux x86_64 с glibc 2.34+**, в том числе:
 

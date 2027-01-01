@@ -1,10 +1,11 @@
 # Portable browser
 
 This folder opens the bundled ungoogled-chromium for signing in to Qwen without
-using the computer's main browser. On Windows the browser uses a temporary
-profile and saves the Qwen session (cookies and site localStorage) encrypted to
-`8_system/browser-session.age`. On Linux and macOS the existing profile-based
-save to `8_system/browser-profile.age` is unchanged.
+using the computer's main browser. On Windows, Linux and macOS the browser uses a
+temporary profile and saves the Qwen session (cookies and site localStorage)
+encrypted to `8_system/browser-session.age`. Windows no longer rewrites the old
+full profile; Linux and macOS continue to maintain `8_system/browser-profile.age`
+as a compatibility profile as well.
 
 On Windows the launcher console shows the browser title, password prompt, sign-in
 status, save status and errors. It stays open while the browser is open and can

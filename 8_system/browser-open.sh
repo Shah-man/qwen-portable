@@ -2,11 +2,10 @@
 # browser-open.sh — portable Chromium for Qwen subscription auth.
 # Called by Qwen via the BROWSER hook:  sh browser-open.sh <url>
 #
-# The profile lives in RAM while browsing and is saved back to the drive
-# ENCRYPTED as browser-profile.age (age, key.pub), so cookies stay on the USB
-# and cannot be read without the password. RAM is used because exFAT cannot
-# store Chromium's symlink lock (SingletonLock). The decryption identity comes
-# from start.sh via PC_BROWSER_IDENTITY (the BROWSER hook has no terminal).
+# The profile lives in RAM while browsing. A portable browser-session.age
+# (cookies and localStorage) and the legacy browser-profile.age are saved
+# encrypted on the drive. The decryption identity comes from start.sh or the
+# manual launcher via PC_BROWSER_IDENTITY (the BROWSER hook has no terminal).
 set -u
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
@@ -17,6 +16,9 @@ T=""
 HINTED=0
 cleanup() {
     [ -n "$T" ] && rm -rf "$T"
+    if [ "${PC_BROWSER_IDENTITY_OWNED:-}" = "1" ] && [ -n "${PC_BROWSER_IDENTITY:-}" ]; then
+        rm -f "$PC_BROWSER_IDENTITY"
+    fi
     if [ "$HINTED" = 0 ] && [ -t 1 ] && [ -z "${PC_NO_PAUSE:-}" ]; then
         printf '\n%s\n' "$(msg window_close_hint)"
         HINTED=1
@@ -65,16 +67,15 @@ else
 fi
 [ -x "$CHROME" ] || { echo "$(msg br_not_found "$CHROME")" >&2; exit 1; }
 
-mkdir -p "$T/profile"
+mkdir -p "$T/profile" "$T/home" "$T/tmp" "$T/crashes"
 AGE="$ROOT/bin/$PLAT/age"
+NODE_BIN="$ROOT/bin/$PLAT/qwen-code/node/bin/node"
 # Restore the encrypted profile using the identity handed over by start.sh.
 if [ -f "$ROOT/browser-profile.age" ] && [ -n "${PC_BROWSER_IDENTITY:-}" ] && [ -f "$PC_BROWSER_IDENTITY" ]; then
-    cp "$PC_BROWSER_IDENTITY" "$T/age-id"
-    rm -f "$PC_BROWSER_IDENTITY"
-    if "$AGE" -d -i "$T/age-id" -o "$T/profile.tar" "$ROOT/browser-profile.age" 2>/dev/null; then
+    if "$AGE" -d -i "$PC_BROWSER_IDENTITY" -o "$T/profile.tar" "$ROOT/browser-profile.age" 2>/dev/null; then
         tar -xf "$T/profile.tar" -C "$T/profile" 2>/dev/null || true
     fi
-    rm -f "$T/profile.tar" "$T/age-id"
+    rm -f "$T/profile.tar"
 fi
 
 # Keep everything inside the RAM profile: no host keychain, no background
@@ -84,10 +85,9 @@ fi
 PC_LANG=${PC_LANG:-en}
 [ -f "$ROOT/i18n.sh" ] && . "$ROOT/i18n.sh"
 if [ "$PC_LANG" = ru ]; then BLANG=ru; else BLANG=en; fi
-mkdir -p "$T/home"
 echo "$(msg br_title)"
 echo "$(msg br_ram_cookies)"
-if [ -f "$ROOT/browser-profile.age" ]; then
+if [ -f "$ROOT/browser-profile.age" ] || [ -f "$ROOT/browser-session.age" ]; then
     echo "$(msg br_restored)"
 else
     echo "$(msg br_new_profile)"
@@ -96,18 +96,15 @@ echo "$(msg br_close_saves)"
 echo "$(msg br_minimize)"
 # On Linux the browser UI language comes from the locale, not --lang.
 if [ "$PC_LANG" = ru ]; then BLOCALE=ru_RU.UTF-8; else BLOCALE=en_US.UTF-8; fi
+# Launch through the shared session bridge; the bridge starts Chromium and
+# handles browser-session.age without changing this script's user messages.
 LANGUAGE="$BLANG" LC_ALL="$BLOCALE" LANG="$BLOCALE" \
-HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" XDG_CACHE_HOME="$T/home/.cache" "$CHROME" \
-    --user-data-dir="$T/profile" \
-    --crash-dumps-dir="$T/crashes" \
-    --no-first-run --no-default-browser-check \
-    --disable-sync --disable-background-networking \
-    --disable-breakpad --disable-crash-reporter --no-pings \
-    --password-store=basic --disable-features=Translate,MediaRouter \
-    --lang="$BLANG" \
-    "$URL" >/dev/null 2>&1 &
-CPID=$!
-wait "$CPID" 2>/dev/null
+HOME="$T/home" XDG_CONFIG_HOME="$T/home/.config" XDG_CACHE_HOME="$T/home/.cache" \
+PC_BS_CHROME="$CHROME" PC_BS_PROFILE="$T/profile" PC_BS_URL="$URL" \
+PC_BS_AGE="$AGE" PC_BS_KEYPUB="$ROOT/key.pub" PC_BS_SESSION="$ROOT/browser-session.age" \
+PC_BS_TMP="$T/tmp" PC_BS_CRASHDIR="$T/crashes" PC_BS_LANG="$BLANG" \
+PC_BS_IDENTITY="${PC_BROWSER_IDENTITY:-}" \
+"$NODE_BIN" "$ROOT/browser-session-run.mjs"
 
 # Save cookies/profile back to the drive ENCRYPTED (key.pub, no password needed
 # to encrypt); skip regenerable caches and the runtime singleton locks.

@@ -14,6 +14,7 @@ import { spawnSync } from 'node:child_process';
 import { createInterface } from 'node:readline/promises';
 import { encryptPassphrase, decryptPassphrase } from './lib/age-pass.mjs';
 import { packTar, extractTar } from './lib/tar.mjs';
+import { normalizeSession } from './lib/browser-session.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const KEY_AGE = path.join(ROOT, 'key.age');
@@ -517,7 +518,9 @@ async function viewBackup(file) {
         let plaintext;
         try { plaintext = decryptPassphrase(encrypted, password); }
         catch { console.error('  ' + t('importWrong')); continue; }
-        return await showCredentialData(plaintext);
+        const backupText = plaintext.toString('utf8').replace(/^\uFEFF/, '').trim();
+        const payload = parseBackupPayload(backupText);
+        return await showCredentialData(Buffer.from(payload ? payload.credentialsText : plaintext));
     }
     return false;
 }
@@ -588,6 +591,29 @@ async function viewMenu() {
     }
 }
 
+// New backups carry the Qwen CLI credentials and, when present, a portable
+// browser session. Older backups are raw credential JSON; importing one keeps
+// the current browser session unchanged.
+function parseBackupPayload(text) {
+    if (typeof text !== 'string' || !text.startsWith('{')) return null;
+    let parsed;
+    try { parsed = JSON.parse(text); } catch { return null; }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    if (parsed.format !== 'qwen-portable-backup') {
+        return { credentialsText: text, browserSession: null };
+    }
+    if (parsed.version !== 2 || typeof parsed.credentialsJson !== 'string') return null;
+    let credentials;
+    try { credentials = JSON.parse(parsed.credentialsJson); } catch { return null; }
+    if (!credentials || typeof credentials !== 'object' || Array.isArray(credentials)) return null;
+    let browserSession = null;
+    if (parsed.browserSession !== undefined && parsed.browserSession !== null) {
+        browserSession = normalizeSession(parsed.browserSession);
+        if (!browserSession) return null;
+    }
+    return { credentialsText: parsed.credentialsJson, browserSession };
+}
+
 // Import is the reverse of export: only encrypted backups from the secrets
 // folder are accepted. The backup password is typed hidden and is independent
 // from the current vault password (it is usually the same).
@@ -627,17 +653,14 @@ async function importVault(tmp, identity) {
     if (!plaintext) return 'failed';
     let text = '';
     try { text = plaintext.toString('utf8').replace(/^\uFEFF/, '').trim(); } catch {}
-    if (!text.startsWith('{')) {
-        console.error('\n  ' + t('importBadBackup') + '\n');
-        return 'failed';
-    }
-    try { JSON.parse(text); } catch {
+    const payload = parseBackupPayload(text);
+    if (!payload) {
         console.error('\n  ' + t('importBadBackup') + '\n');
         return 'failed';
     }
     const vault = path.join(tmp, 'vault');
     mkdirSync(vault, { recursive: true });
-    writeFileSync(path.join(vault, 'subscription_credentials.json'), plaintext);
+    writeFileSync(path.join(vault, 'subscription_credentials.json'), payload.credentialsText);
     const archive = path.join(tmp, 'secret.tar');
     const output = path.join(tmp, 'secret.new.age');
     const check = path.join(tmp, 'check.tar');
@@ -646,7 +669,17 @@ async function importVault(tmp, identity) {
     } else if (!run(TAR, ['-cf', archive, '-C', vault, 'subscription_credentials.json'], true)) return 'failed';
     if (!run(AGE, ['-R', KEY_PUB, '-o', output, archive], true)) return 'failed';
     if (!run(AGE, ['-d', '-i', identity, '-o', check, output], true)) return 'failed';
+    let sessionOutput = null;
+    if (payload.browserSession) {
+        const sessionJson = path.join(tmp, 'session.json');
+        writeFileSync(sessionJson, JSON.stringify(payload.browserSession));
+        sessionOutput = path.join(tmp, 'browser-session.new.age');
+        const sessionCheck = path.join(tmp, 'session.check');
+        if (!run(AGE, ['-R', KEY_PUB, '-o', sessionOutput, sessionJson], true) ||
+            !run(AGE, ['-d', '-i', identity, '-o', sessionCheck, sessionOutput], true)) return 'failed';
+    }
     put(output, SECRET_AGE);
+    if (sessionOutput) put(sessionOutput, SESSION_AGE);
     return 'ok';
 }
 
@@ -675,8 +708,32 @@ async function exportVault(tmp, identity, password) {
         console.error('\n  ' + t('exportNoCreds') + '\n');
         return false;
     }
+    let browserSession = null;
+    if (existsSync(SESSION_AGE)) {
+        const sessionPlain = path.join(tmp, 'export-session.json');
+        if (!run(AGE, ['-d', '-i', identity, '-o', sessionPlain, SESSION_AGE], true)) {
+            rmSync(sessionPlain, { force: true });
+            console.error('\n  ' + t('exportFailed') + '\n');
+            return false;
+        }
+        try {
+            browserSession = normalizeSession(JSON.parse(readFileSync(sessionPlain, 'utf8')));
+            if (!browserSession) throw new Error('invalid browser session');
+        } catch {
+            console.error('\n  ' + t('exportFailed') + '\n');
+            return false;
+        } finally {
+            rmSync(sessionPlain, { force: true });
+        }
+    }
     try {
-        const encrypted = encryptPassphrase(readFileSync(credentials), password);
+        const backupText = JSON.stringify({
+            format: 'qwen-portable-backup',
+            version: 2,
+            credentialsJson: readFileSync(credentials, 'utf8'),
+            browserSession,
+        });
+        const encrypted = encryptPassphrase(backupText, password);
         mkdirSync(BACKUP_DIR, { recursive: true });
         const d = new Date();
         const p2 = (n) => String(n).padStart(2, '0');
