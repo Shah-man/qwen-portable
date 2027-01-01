@@ -193,6 +193,7 @@ try {
         '--password-store=basic', '--disable-features=Translate,MediaRouter',
         '--lang=' + lang,
         '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+        '--disable-blink-features=AutomationControlled', '--test-type',
         'about:blank',
     );
     child = spawn(chrome, args, { stdio: 'ignore', env: process.env });
@@ -225,7 +226,11 @@ try {
             setTimeout(() => { void takeSnapshot(); }, 300);
         }
     };
-    await cdp.send('Page.navigate', { url: requested });
+    try {
+        await cdp.send('Page.navigate', { url: requested }, 60000);
+    } catch (error) {
+        console.error('browser navigation warning: ' + (error && error.message ? error.message : String(error)));
+    }
     timer = setInterval(() => { void takeSnapshot(); }, 2000);
 
     if (testHeadless) {
@@ -252,7 +257,8 @@ try {
         }
         child = null;
     }
-} catch {
+} catch (error) {
+    console.error('browser session error: ' + (error && error.message ? error.message : String(error)));
     if (child) {
         try { child.kill('SIGTERM'); } catch {}
         if (child.exitCode === null) {

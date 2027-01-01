@@ -71,7 +71,7 @@ mkdir -p "$T/profile" "$T/home" "$T/tmp" "$T/crashes"
 AGE="$ROOT/bin/$PLAT/age"
 NODE_BIN="$ROOT/bin/$PLAT/qwen-code/node/bin/node"
 # Restore the encrypted profile using the identity handed over by start.sh.
-if [ -f "$ROOT/browser-profile.age" ] && [ -n "${PC_BROWSER_IDENTITY:-}" ] && [ -f "$PC_BROWSER_IDENTITY" ]; then
+if [ ! -f "$ROOT/browser-session.age" ] && [ -f "$ROOT/browser-profile.age" ] && [ -n "${PC_BROWSER_IDENTITY:-}" ] && [ -f "$PC_BROWSER_IDENTITY" ]; then
     if "$AGE" -d -i "$PC_BROWSER_IDENTITY" -o "$T/profile.tar" "$ROOT/browser-profile.age" 2>/dev/null; then
         tar -xf "$T/profile.tar" -C "$T/profile" 2>/dev/null || true
     fi
@@ -87,12 +87,9 @@ PC_LANG=${PC_LANG:-en}
 if [ "$PC_LANG" = ru ]; then BLANG=ru; else BLANG=en; fi
 echo "$(msg br_title)"
 echo "$(msg br_ram_cookies)"
-if [ -f "$ROOT/browser-profile.age" ] || [ -f "$ROOT/browser-session.age" ]; then
-    echo "$(msg br_restored)"
-else
+if [ ! -f "$ROOT/browser-profile.age" ] && [ ! -f "$ROOT/browser-session.age" ]; then
     echo "$(msg br_new_profile)"
 fi
-echo "$(msg br_close_saves)"
 echo "$(msg br_minimize)"
 # On Linux the browser UI language comes from the locale, not --lang.
 if [ "$PC_LANG" = ru ]; then BLOCALE=ru_RU.UTF-8; else BLOCALE=en_US.UTF-8; fi

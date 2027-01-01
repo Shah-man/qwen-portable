@@ -529,6 +529,7 @@ async function browser(extraArgs) {
             '--disable-crash-reporter', '--no-pings', '--password-store=basic',
             '--disable-features=Translate,MediaRouter', '--lang=' + lang,
             '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+            '--disable-blink-features=AutomationControlled', '--test-type',
             'about:blank'];
         child = spawn(chrome, cargs, { cwd: session, stdio: 'ignore', env: process.env, windowsHide: false });
         try {
