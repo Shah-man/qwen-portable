@@ -18,21 +18,21 @@ unless you are changing the project itself.
 | `win-launcher.mjs` | Shared Windows engine for every manual `.bat`: cloud/browser/offline, secrets, language, `pq`, backup menus, install/update/uninstall, isolated temp and crash cleanup. Uses bundled Node and needs no PowerShell or host utilities on an installed drive. |
 | `lib/tar.mjs` | Pure Node ustar reader/writer for Windows secrets, encrypted backups, browser profile and transfer archives. No `tar.exe` required. |
 | `say.mjs`, `say.ps1` | Localized messages for Windows launchers. New launchers use Node directly; `say.ps1` is retained only for legacy PowerShell helper paths. |
-| `browser-open.sh`, `browser-open.ps1`, `cleanup-watch.ps1` | Unix browser launcher and retained legacy Windows helpers. Current Windows launchers implement browser, age/tar profile save and session watchdog in `win-launcher.mjs`. |
+| `browser-open.sh`, `browser-open.ps1`, `cleanup-watch.ps1` | Unix browser launcher and retained legacy Windows helpers. Current Windows launchers implement the browser session bridge, age encryption and session watchdog in `win-launcher.mjs`. |
 | `defaults/settings.json` | Starting Qwen configuration copied to a temporary QWEN_HOME on launch. |
-| `lib/` | Shared Node helpers used by installer and launchers (`fetch`, proxy, unzip, age passphrase and pure Node tar). |
+| `lib/` | Shared Node helpers used by installer and launchers (`fetch`, proxy, unzip, age passphrase, pure Node tar and local Chromium DevTools session transfer). |
 | `readme/en/`, `readme/ru/` | Source translations of the root `README_QWEN.md` and named section guides `README-<folder>.md` (for example, `README-secrets.md`). The language switcher generates the active files from them. The repository also has an English `README.md` landing page linking to the Russian version. The repository `docs/` screenshots belong to that landing page and are not installed into QWEN. |
 | `bin/` | Bundled Qwen Code with Node and age binaries for Linux, Windows and macOS. |
 | `browser/` | Portable Chromium; macOS is stored as `macos-arm64.tar.gz` to preserve its symlinks. |
 
 ## Secrets and private data
 
-`secret.age`, `key.age`, `key.pub` and `browser-profile.age` belong to this
-drive. Never copy them into repositories, chats, or public archives. The private
-key and login archive are encrypted with the passphrase you entered at launch;
-the portable browser profile is encrypted with `key.pub`. Wipe/remove them only
-when you intend to reset access. Keep backups of `9_work/` and encrypted secrets
-separately if needed.
+`secret.age`, `key.age`, `key.pub`, `browser-session.age` and the legacy
+`browser-profile.age` belong to this drive. Never copy them into repositories,
+chats, or public archives. The private key and login archive are encrypted with
+the passphrase you entered at launch; the browser session and legacy profile are
+encrypted with `key.pub`. Wipe/remove them only when you intend to reset access.
+Keep backups of `9_work/` and encrypted secrets separately if needed.
 
 When editing documentation, change both files under `8_system/readme/en/` and
 `8_system/readme/ru/`, then run the language switcher for the language you use.

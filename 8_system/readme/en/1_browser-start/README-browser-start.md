@@ -1,9 +1,10 @@
 # Portable browser
 
 This folder opens the bundled ungoogled-chromium for signing in to Qwen without
-using the computer's main browser. The browser and its temporary profile stay on
-the drive or in temporary storage; the profile is saved encrypted to
-`8_system/browser-profile.age` when the browser closes.
+using the computer's main browser. On Windows the browser uses a temporary
+profile and saves the Qwen session (cookies and site localStorage) encrypted to
+`8_system/browser-session.age`. On Linux and macOS the existing profile-based
+save to `8_system/browser-profile.age` is unchanged.
 
 ## How to open
 
@@ -16,9 +17,13 @@ the drive or in temporary storage; the profile is saved encrypted to
   is started automatically.
 
 The first launch may ask for the passphrase that unlocks the encrypted browser
-profile. It is the local key passphrase created for this drive, not a separate
-website password. After signing in, close the browser normally and wait for the
-terminal to finish saving the profile before removing the drive.
+session (Windows) or profile (Linux/macOS). It is the local key passphrase created
+for this drive, not a separate website password. On Windows, the first launch on
+the same Windows account also imports the sign-in from the existing
+`8_system/browser-profile.age`; that old file is not changed. After signing in,
+close the browser normally and wait for the terminal to finish saving before
+removing the drive.
 
-Do not delete `8_system/browser-profile.age`: it contains the saved sign-in cookies
-encrypted with the drive's public key.
+Do not delete `8_system/browser-session.age` (Windows) or
+`8_system/browser-profile.age` (Linux/macOS and the one-time Windows migration):
+they contain the saved sign-in encrypted with the drive's public key.

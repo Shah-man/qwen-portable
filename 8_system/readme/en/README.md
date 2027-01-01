@@ -36,8 +36,8 @@ One drive contains:
 
 - **Qwen Code CLI** — a powerful cloud agent for projects, commands, files and diagnostics.
 - **Offline assistant Qwen3-1.7B** on CPU via llama.cpp — a lightweight local chat for reminders when there is no internet.
-- **Qwen directly in the browser, including for free** — portable ungoogled-chromium lets you use regular Qwen on the website under your account without a terminal or subscription. The entire conversation history is stored in your Qwen account: later you can open it in any other browser, refresh your memory or continue from the same place. The portable browser profile and cookies are stored encrypted on the drive.
-- **Encrypted secrets and browser profile** — stored encrypted on the drive.
+- **Qwen directly in the browser, including for free** — portable ungoogled-chromium lets you use regular Qwen on the website under your account without a terminal or subscription. The entire conversation history is stored in your Qwen account: later you can open it in any other browser, refresh your memory or continue from the same place. The browser profile is temporary; the sign-in (cookies and site storage) is stored encrypted on the drive.
+- **Encrypted secrets and browser session** — stored encrypted on the drive.
 - **Working folder `9_work/`** — projects and results that travel with the drive.
 - **Maintenance tools** — component installation and updates, a language switcher, and removal with a backup.
 
@@ -69,6 +69,15 @@ credential comparison and file cleanup run in Node.
 The cold source-checkout bootstrap on ordinary full Windows can still use
 Microsoft PowerShell to download the first Node runtime when the source has no
 bundled Node yet. That bootstrap is not used by an installed QWEN drive.
+
+Cloud Qwen starts with the unmodified factory interface of Qwen Code. The offline
+helper ships its own Microsoft Visual C++ Runtime DLLs next to `llama-server.exe`
+and does not rely on the host runtime. The browser Qwen session (cookies and site
+localStorage) is stored encrypted in `8_system/browser-session.age` and is
+transferred between ordinary Windows and WinPE through Chromium's local DevTools
+interface, without Windows DPAPI. The temporary browser profile is deleted on
+exit. The old `browser-profile.age` is used only for the first sign-in migration
+on the same Windows account and is never changed.
 
 In addition to Windows and macOS, **Linux x86_64 with glibc 2.34+** is supported, including:
 
@@ -163,7 +172,7 @@ If there is no internet, the cloud launcher suggests starting the offline assist
 
 The portable Chromium installed on the drive can be launched from `1_browser-start/` to use regular Qwen in the web interface under your account — without a terminal, without the Qwen Code CLI and **without a subscription**. A free Qwen account is enough. This is convenient when you need a familiar chat rather than a command-line agent, or when you do not have Qwen Plus.
 
-Questions and answers are saved in your Qwen account history. Later you can open Qwen in any other browser on another computer, sign in to the same account and return to earlier discussions: read them again, recall details or reuse the results. The portable browser stores cookies and the sign-in profile encrypted on the drive, even if you use free Qwen without a subscription. The conversation history remains in your account on Qwen’s side. Keep that in mind if you discuss confidential data.
+Questions and answers are saved in your Qwen account history. Later you can open Qwen in any other browser on another computer, sign in to the same account and return to earlier discussions: read them again, recall details or reuse the results. The portable browser stores the encrypted sign-in session (cookies and site localStorage) on the drive, even if you use free Qwen without a subscription. The conversation history remains in your account on Qwen’s side. Keep that in mind if you discuss confidential data.
 
 ### Offline assistant
 
@@ -220,13 +229,13 @@ Login backups are saved automatically in `4_secrets/`. To import a saved login, 
 |---|---|
 | Qwen sign-in | `8_system/secret.age`, password-encrypted with age |
 | Login keys and settings | `8_system/key.age`, `8_system/key.pub`, local configuration |
-| Browser profile and cookies | Encrypted in `8_system/browser-profile.age` |
+| Qwen browser session (cookies and localStorage) | Encrypted in `8_system/browser-session.age`; the old profile stays in `8_system/browser-profile.age` |
 | Projects and results | `9_work/` on the drive |
 | Downloaded components | `8_system/bin/`, `8_system/browser/`, `7_offline/` |
 
-On your drive, logins, keys and the browser profile are stored only in encrypted form. They cannot be used without your password, so losing the drive itself does not mean losing the account. A strong password and a backup of the encrypted data protect you from unnecessary worry.
+On your drive, logins, keys and the browser session are stored only in encrypted form. They cannot be used without your password, so losing the drive itself does not mean losing the account. A strong password and a backup of the encrypted data protect you from unnecessary worry.
 
-On Windows, every launcher keeps its session data on the drive under `9_work\tmp\pc-*`: TEMP/TMP, config, Node compile cache, decrypted credentials while running, and temporary browser profiles never go to the host profile or RAM disk. Normal exit deletes that session; a small Node watcher removes it if the console is closed abnormally. Nothing is installed on the host, no service or scheduled task is created, and the saved sign-in/profile are written back only in encrypted form.
+On Windows, every launcher keeps its session data on the drive under `9_work\tmp\pc-*`: TEMP/TMP, config, Node compile cache, decrypted credentials while running, and temporary browser profiles never go to the host profile or RAM disk. Normal exit deletes that session; a small Node watcher removes it if the console is closed abnormally. Nothing is installed on the host, no service or scheduled task is created, and the saved sign-in/browser session are written back only in encrypted form.
 
 Files in `9_work/` are not encrypted while QWEN is installed: they are ordinary working projects you can save or move. When you remove QWEN with the standard remover and choose a backup, they are packed into an encrypted `9_work.tar.age` under your existing password; the backup cannot be opened without it.
 

@@ -2,7 +2,7 @@
 // qwen-backup.mjs - encrypted data backup and restore for portable QWEN.
 //
 // Backup contents (next to QWEN):
-//   secret.age, key.age, key.pub, browser-profile.age, lang.conf
+//   secret.age, key.age, key.pub, browser-profile.age, browser-session.age, lang.conf
 //   9_work.tar.age  - 9_work/ encrypted to key.pub with the bundled age CLI
 //
 // The password is checked with age against key.age. The projects archive is
@@ -294,7 +294,7 @@ export async function createBackup(qwen, backupDir) {
         mkdirSync(backupDir, { mode: 0o700 });
         created = true;
         chmodSafe(backupDir, 0o700);
-        for (const name of ['secret.age', 'key.age', 'key.pub', 'browser-profile.age', 'lang.conf']) {
+        for (const name of ['secret.age', 'key.age', 'key.pub', 'browser-profile.age', 'browser-session.age', 'lang.conf']) {
             const src = path.join(sys, name);
             if (!existsSync(src)) continue;
             const dst = path.join(backupDir, name);
@@ -321,13 +321,13 @@ export async function createBackup(qwen, backupDir) {
 export function isBackupDir(dir) {
     if (!dir || !existsSync(dir) || !statSync(dir).isDirectory()) return false;
     if (!existsSync(path.join(dir, 'key.age')) || !existsSync(path.join(dir, 'key.pub'))) return false;
-    return ['secret.age', 'browser-profile.age', '9_work.tar.age'].some((name) =>
+    return ['secret.age', 'browser-profile.age', 'browser-session.age', '9_work.tar.age'].some((name) =>
         existsSync(path.join(dir, name))) || existsSync(path.join(dir, '9_work'));
 }
 
 export function targetHasData(targetDir) {
     const sys = path.join(targetDir, '8_system');
-    for (const name of ['key.age', 'secret.age', 'browser-profile.age']) {
+    for (const name of ['key.age', 'secret.age', 'browser-profile.age', 'browser-session.age']) {
         if (existsSync(path.join(sys, name))) return true;
     }
     const work = path.join(targetDir, '9_work');
@@ -386,7 +386,7 @@ export async function restoreBackup(backupDir, targetDir) {
             restoredProjects = true;
         }
 
-        for (const name of ['secret.age', 'key.age', 'key.pub', 'browser-profile.age']) {
+        for (const name of ['secret.age', 'key.age', 'key.pub', 'browser-profile.age', 'browser-session.age']) {
             const src = path.join(backupDir, name);
             if (!existsSync(src)) continue;
             const dst = path.join(targetSystem, name);
@@ -474,7 +474,7 @@ export async function restoreData(backupDir, targetDir) {
             restoredProjects = true;
         }
 
-        for (const name of ['secret.age', 'key.age', 'key.pub', 'browser-profile.age']) {
+        for (const name of ['secret.age', 'key.age', 'key.pub', 'browser-profile.age', 'browser-session.age']) {
             const src = path.join(backupDir, name);
             if (!existsSync(src)) continue;
             const dst = path.join(targetSystem, name);

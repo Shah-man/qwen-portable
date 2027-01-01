@@ -13,6 +13,10 @@ import path from 'node:path';
 import { msg, useLang } from './i18n.mjs';
 import { extractTar, packTar } from './lib/tar.mjs';
 import { resolveProxy } from './lib/proxy-env.mjs';
+import {
+    hostMatches, cookieForStorage, cookieForInjection, normalizeSession,
+    waitForDevTools, findPageTarget, CdpClient, readLocalStorage, injectLocalStorage,
+} from './lib/browser-session.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SYS = path.join(ROOT, '8_system');
@@ -355,86 +359,324 @@ async function cloud(extraArgs) {
     }
 }
 
+function unlockAgeIdentity(session, keyAge) {
+    const preset = process.env.PC_BROWSER_IDENTITY;
+    if (preset && existsSync(preset)) return { path: preset, ephemeral: false };
+    const id = path.join(session, 'age-id');
+    for (let attempt = 1; attempt <= 3; attempt++) {
+        rmSync(id, { force: true });
+        const r = age(['-d', '-o', id, keyAge], {
+            stdio: ['inherit', 'ignore', 'pipe'], encoding: 'utf8',
+        });
+        if (r.status === 0 && existsSync(id)) return { path: id, ephemeral: true };
+        const error = (r.stderr || '') + (r.stdout || '');
+        if (r.stderr) process.stderr.write(r.stderr);
+        if (!/incorrect passphrase/i.test(error)) return null;
+        if (attempt < 3) console.log(msg('win_wrong_password_retry'));
+        else console.log(msg('win_wrong_password_3'));
+    }
+    return null;
+}
+
+function loadBrowserSession(session, identity, encrypted) {
+    const plain = path.join(session, 'browser-session.json');
+    try {
+        const r = age(['-d', '-i', identity, '-o', plain, encrypted], {
+            stdio: ['ignore', 'ignore', 'ignore'], encoding: 'utf8',
+        });
+        if (r.status !== 0 || !existsSync(plain)) return null;
+        return normalizeSession(JSON.parse(readFileSync(plain, 'utf8')));
+    } catch {
+        return null;
+    } finally {
+        rmSync(plain, { force: true });
+    }
+}
+
+function saveBrowserSession(session, keyPub, encrypted, state) {
+    const plain = path.join(session, 'browser-session.json');
+    const part = encrypted + '.part';
+    try {
+        writeFileSync(plain, JSON.stringify({
+            version: 1,
+            updatedAt: new Date().toISOString(),
+            cookies: state.cookies.map(cookieForStorage),
+            localStorage: state.localStorage,
+        }));
+        const r = age(['-R', keyPub, '-o', part, plain], {
+            stdio: ['ignore', 'ignore', 'ignore'], encoding: 'utf8',
+        });
+        if (r.status !== 0 || !existsSync(part)) throw new Error('age failed');
+        renameSync(part, encrypted);
+        return true;
+    } catch {
+        rmSync(part, { force: true });
+        return false;
+    } finally {
+        rmSync(plain, { force: true });
+    }
+}
+
+async function restoreLegacyBrowserProfile(session, prof, encrypted, identity) {
+    const plain = path.join(session, 'legacy-profile.tar');
+    try {
+        const r = age(['-d', '-i', identity, '-o', plain, encrypted], {
+            stdio: ['ignore', 'ignore', 'ignore'], encoding: 'utf8',
+        });
+        if (r.status !== 0 || !existsSync(plain)) return false;
+        await extractTar(plain, prof);
+        return true;
+    } catch {
+        return false;
+    } finally {
+        rmSync(plain, { force: true });
+    }
+}
+
+function browserSessionAuthenticated(state) {
+    if (state.cookies.some((c) => (c.name === 'token' || c.name === 'refresh_token') &&
+        typeof c.value === 'string' && c.value.length > 0)) return true;
+    for (const values of Object.values(state.localStorage)) {
+        for (const [key, value] of Object.entries(values || {})) {
+            if (/^(?:token|access_token|refresh_token)$/i.test(key) &&
+                typeof value === 'string' && value.trim().length > 0) return true;
+        }
+    }
+    return false;
+}
+
+function canonicalBrowserSession(state) {
+    const cookies = [...state.cookies].sort((a, b) =>
+        (a.domain + '\u0000' + a.path + '\u0000' + a.name)
+            .localeCompare(b.domain + '\u0000' + b.path + '\u0000' + b.name));
+    const localStorage = {};
+    for (const origin of Object.keys(state.localStorage).sort()) {
+        const entries = Object.entries(state.localStorage[origin] || {}).sort(([a], [b]) => a.localeCompare(b));
+        localStorage[origin] = Object.fromEntries(entries);
+    }
+    return JSON.stringify({ cookies, localStorage });
+}
+
 async function browser(extraArgs) {
     const session = makeSession('pc-browser');
     isolateEnvironment(session);
     const prof = path.join(session, 'profile');
     const chrome = path.join(SYS, 'browser', 'windows-x64', 'chrome.exe');
-    const enc = path.join(SYS, 'browser-profile.age');
+    const legacyEnc = path.join(SYS, 'browser-profile.age');
+    const enc = path.join(SYS, 'browser-session.age');
     const keyAge = path.join(SYS, 'key.age');
     const keyPub = path.join(SYS, 'key.pub');
+    let child = null, cdp = null, timer = null, port = 0;
+    let identity = null, identityEphemeral = false;
     try {
         mkdirSync(prof, { recursive: true });
         if (!existsSync(chrome)) {
-            console.error('browser not found: ' + chrome + ' (run install-qwen-portable.bat)');
+            console.error(msg('br_not_found', chrome));
             return 1;
         }
         console.log(msg('br_title'));
-        if (!WINPE) console.log(msg('br_windows_temp'));
-        let restored = false;
-        if (!WINPE && existsSync(enc) && existsSync(keyAge)) {
-            const id = path.join(session, 'age-id');
-            const pt = path.join(session, 'profile.tar');
-            try {
-                const identity = age(['-d', '-o', id, keyAge], { stdio: ['inherit', 'ignore', 'inherit'] });
-                if (identity.status === 0 && existsSync(id)) {
-                    const profDecrypt = age(['-d', '-i', id, '-o', pt, enc], { stdio: ['ignore', 'ignore', 'ignore'] });
-                    if (profDecrypt.status === 0 && existsSync(pt)) {
-                        await extractTar(pt, prof);
-                        restored = true;
-                    }
-                }
-            } catch { restored = false; }
-            finally { rmSync(id, { force: true }); rmSync(pt, { force: true }); }
-        }
-        let lang = 'en', loc = 'en-US';
+        let lang = 'en';
         try {
-            if (/^LANG=ru/m.test(readFileSync(path.join(SYS, 'lang.conf'), 'utf8'))) { lang = 'ru'; loc = 'ru-RU'; }
+            if (/^LANG=ru/m.test(readFileSync(path.join(SYS, 'lang.conf'), 'utf8'))) lang = 'ru';
         } catch {}
+        const suffixes = (process.env.PC_BROWSER_SESSION_HOSTS || 'qwen.ai')
+            .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+        let state = { version: 1, cookies: [], localStorage: {} };
+        let haveSession = false, legacyRestored = false;
+        const needIdentity = existsSync(keyAge) &&
+            (existsSync(enc) || (!WINPE && existsSync(legacyEnc)));
+        if (needIdentity) {
+            console.log(msg('br_unlock_session'));
+            const unlocked = unlockAgeIdentity(session, keyAge);
+            if (!unlocked) {
+                console.error(msg('br_session_unlock_failed'));
+                return 1;
+            }
+            identity = unlocked.path;
+            identityEphemeral = unlocked.ephemeral;
+        }
+        if (existsSync(enc) && identity) {
+            const loaded = loadBrowserSession(session, identity, enc);
+            if (loaded) {
+                state = loaded;
+                haveSession = true;
+            } else {
+                console.log(msg('br_session_corrupt'));
+            }
+        } else if (existsSync(enc)) {
+            console.log(msg('br_session_corrupt'));
+        }
+        if (!haveSession && !WINPE && existsSync(legacyEnc) && identity && existsSync(keyPub)) {
+            console.log(msg('br_session_migrate'));
+            legacyRestored = await restoreLegacyBrowserProfile(session, prof, legacyEnc, identity);
+        }
+        if (haveSession) console.log(msg('br_session_restored'));
+        else if (!legacyRestored) console.log(msg('br_session_new'));
         if (WINPE) console.log(msg('br_winpe_new_profile'));
-        else console.log(msg(restored ? 'br_restored' : 'br_new_profile'));
-        if (!WINPE) console.log(msg('br_close_saves'));
+        console.log(msg('br_windows_temp'));
+        console.log(msg('br_close_saves'));
         console.log(msg('br_windows_minimize'));
+        if (identityEphemeral && identity) rmSync(identity, { force: true });
         let url = extraArgs.find((a) => !a.startsWith('-')) || process.env.PC_BROWSER_AUTH_URL || 'https://chat.qwen.ai';
         try {
             const u = new URL(url);
             if (u.protocol !== 'https:' && u.protocol !== 'http:') url = 'https://chat.qwen.ai';
         } catch { url = 'https://chat.qwen.ai'; }
-        const testFlags = process.env.PC_QWEN_BROWSER_TEST_HEADLESS === '1'
-            ? ['--headless=new', '--disable-gpu', '--no-sandbox', '--dump-dom']
-            : extraArgs.filter((a) => /^(--headless(?:=.*)?|--disable-gpu|--dump-dom|--no-sandbox|--disable-dev-shm-usage|--screenshot=.*)$/.test(a));
+        const testHeadless = process.env.PC_QWEN_BROWSER_TEST_HEADLESS === '1';
+        const testFlags = testHeadless ? ['--headless=new', '--disable-gpu', '--no-sandbox'] : [];
         const cargs = [...testFlags, '--user-data-dir=' + prof, '--no-first-run', '--no-default-browser-check',
-            '--disable-sync', '--disable-background-networking', '--disable-breakpad',
+            '--disable-sync', '--disable-background-networking', '--disable-background-mode', '--disable-breakpad',
             '--disable-crash-reporter', '--no-pings', '--password-store=basic',
-            '--disable-features=Translate,MediaRouter', '--lang=' + lang, url];
+            '--disable-features=Translate,MediaRouter', '--lang=' + lang,
+            '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+            'about:blank'];
+        child = spawn(chrome, cargs, { cwd: session, stdio: 'ignore', env: process.env, windowsHide: false });
         try {
-            const child = spawn(chrome, cargs, { cwd: session, stdio: 'ignore', env: process.env, windowsHide: false });
-            await waitChild(child);
-        } catch (error) { console.error(error.message); return 1; }
-        if (!WINPE && existsSync(keyPub)) {
-            const pt = path.join(session, 'profile.tar');
-            const part = enc + '.part';
-            const excluded = new Set(['default/cache', 'default/code cache', 'gpucache', 'singletonlock', 'singletonsocket', 'singletoncookie']);
-            const skip = (rel) => {
-                const k = rel.toLowerCase();
-                for (const e of excluded) if (k === e || k.startsWith(e + '/')) return true;
-                return false;
-            };
-            try {
-                const top = readdirSync(prof);
-                if (top.length) {
-                    await packTar(prof, pt, top, { exclude: skip });
-                    const r = age(['-R', keyPub, '-o', part, pt], { stdio: 'ignore' });
-                    if (r.status === 0 && existsSync(part)) {
-                        rmSync(enc, { force: true });
-                        renameSync(part, enc);
-                    }
-                }
-            } catch { /* keep the previous encrypted profile */ }
-            finally { rmSync(pt, { force: true }); rmSync(part, { force: true }); }
+            const ownerFile = path.join(session, 'owner.json');
+            const owner = JSON.parse(readFileSync(ownerFile, 'utf8'));
+            owner.qwenPid = child.pid;
+            writeFileSync(ownerFile, JSON.stringify(owner));
+        } catch {}
+        let target;
+        try {
+            port = await waitForDevTools(prof, child, 30000);
+            target = await findPageTarget(port);
+            cdp = await CdpClient.connect(target.webSocketDebuggerUrl);
+            await cdp.send('Network.enable');
+            await cdp.send('Page.enable');
+        } catch (error) {
+            console.error(msg('br_cdp_failed', error && error.message ? error.message : String(error)));
+            return 1;
         }
-        return 0;
-    } finally { removeSession(session); }
+        if (haveSession) {
+            try {
+                const cookies = state.cookies.map(cookieForInjection);
+                if (cookies.length) await cdp.send('Network.setCookies', { cookies });
+                for (const [origin, values] of Object.entries(state.localStorage)) {
+                    await injectLocalStorage(cdp, origin, values);
+                }
+            } catch (error) {
+                console.error(msg('br_session_inject_failed', error && error.message ? error.message : String(error)));
+                return 1;
+            }
+        }
+        let savedCanonical = haveSession ? canonicalBrowserSession(state) : '';
+        let loadResolve = null;
+        const loaded = new Promise((resolve) => { loadResolve = resolve; });
+        let snapshotBusy = false, saveWarned = false, savedAnnounced = false;
+        async function takeSnapshot() {
+            if (snapshotBusy || !cdp || cdp.closed) return;
+            snapshotBusy = true;
+            try {
+                const all = (await cdp.send('Network.getAllCookies')).cookies || [];
+                const cookies = all.filter((c) => hostMatches(c.domain, suffixes))
+                    .map(cookieForStorage)
+                    .sort((a, b) => (a.domain + '\u0000' + a.path + '\u0000' + a.name)
+                        .localeCompare(b.domain + '\u0000' + b.path + '\u0000' + b.name));
+                let info = {};
+                try {
+                    const r = await cdp.send('Runtime.evaluate', {
+                        expression: '({href:location.href,origin:location.origin,host:location.hostname})',
+                        returnByValue: true,
+                    });
+                    info = r.result && r.result.value ? r.result.value : {};
+                } catch {}
+                const onHost = typeof info.host === 'string' && hostMatches(info.host, suffixes);
+                const next = { version: 1, cookies, localStorage: { ...state.localStorage } };
+                if (onHost && typeof info.origin === 'string' && info.origin !== 'null') {
+                    const values = await readLocalStorage(cdp, info.origin);
+                    if (values !== null) next.localStorage[info.origin] = values;
+                }
+                // OAuth may complete in another tab. Read Qwen localStorage from
+                // all other page targets as well, so a popup login is captured.
+                try {
+                    const list = await (await fetch(`http://127.0.0.1:${port}/json/list`, {
+                        signal: AbortSignal.timeout(2500),
+                    })).json();
+                    for (const item of Array.isArray(list) ? list : []) {
+                        if (item.type !== 'page' || item.id === target.id || !item.webSocketDebuggerUrl) continue;
+                        let extra = null;
+                        try {
+                            extra = await CdpClient.connect(item.webSocketDebuggerUrl, 4000);
+                            const r = await extra.send('Runtime.evaluate', {
+                                expression: '({origin:location.origin,host:location.hostname})',
+                                returnByValue: true,
+                            });
+                            const other = r.result && r.result.value ? r.result.value : {};
+                            if (typeof other.host === 'string' && hostMatches(other.host, suffixes) &&
+                                typeof other.origin === 'string' && other.origin !== 'null') {
+                                const values = await readLocalStorage(extra, other.origin);
+                                if (values !== null) next.localStorage[other.origin] = values;
+                            }
+                        } catch { /* tab closed or cannot attach */ }
+                        finally { if (extra) extra.close(); }
+                    }
+                } catch { /* target list is a best-effort enhancement */ }
+                if (!browserSessionAuthenticated(next)) {
+                    state = next;
+                    return;
+                }
+                const canonical = canonicalBrowserSession(next);
+                state = next;
+                if (canonical === savedCanonical) return;
+                if (!existsSync(keyPub)) return;
+                if (saveBrowserSession(session, keyPub, enc, next)) {
+                    savedCanonical = canonical;
+                    if (!savedAnnounced) {
+                        console.log(msg('br_session_saved'));
+                        savedAnnounced = true;
+                    }
+                } else if (!saveWarned) {
+                    console.log(msg('br_session_save_failed'));
+                    saveWarned = true;
+                }
+            } catch { /* browser may be closing */ }
+            finally { snapshotBusy = false; }
+        }
+        cdp.onEvent = (message) => {
+            if (message.method === 'Page.loadEventFired') {
+                if (loadResolve) { loadResolve(); loadResolve = null; }
+                setTimeout(() => { void takeSnapshot(); }, 300);
+            }
+        };
+        try {
+            await cdp.send('Page.navigate', { url });
+        } catch (error) {
+            console.error(msg('br_cdp_failed', error && error.message ? error.message : String(error)));
+            return 1;
+        }
+        timer = setInterval(() => { void takeSnapshot(); }, 2000);
+        if (testHeadless) {
+            await Promise.race([loaded, sleep(15000)]);
+            await sleep(1200);
+            await takeSnapshot();
+            try {
+                const r = await cdp.send('Runtime.evaluate', {
+                    expression: 'JSON.stringify({href:location.href,cookie:document.cookie,localStorage:Object.fromEntries(Object.entries(localStorage)),body:document.body?document.body.innerText:""})',
+                    returnByValue: true,
+                });
+                if (r.result && typeof r.result.value === 'string') console.log('BROWSER_TEST_STATE ' + r.result.value);
+            } catch {}
+            await takeSnapshot();
+            try { await cdp.send('Browser.close'); } catch {}
+            try { await waitChild(child); } catch {}
+            child = null;
+            return 0;
+        }
+        try { return await waitChild(child); } catch { return 1; }
+    } catch (error) {
+        console.error(error && error.message ? error.message : String(error));
+        return 1;
+    } finally {
+        if (timer) clearInterval(timer);
+        if (identityEphemeral && identity) rmSync(identity, { force: true });
+        try { if (cdp) cdp.close(); } catch {}
+        if (child) {
+            try { spawnSync('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'],
+                { stdio: 'ignore', windowsHide: true }); } catch {}
+        }
+        removeSession(session);
+    }
 }
 
 async function offline(extraArgs) {

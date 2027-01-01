@@ -20,6 +20,7 @@ const KEY_AGE = path.join(ROOT, 'key.age');
 const KEY_PUB = path.join(ROOT, 'key.pub');
 const SECRET_AGE = path.join(ROOT, 'secret.age');
 const PROFILE_AGE = path.join(ROOT, 'browser-profile.age');
+const SESSION_AGE = path.join(ROOT, 'browser-session.age');
 const BACKUP_DIR = path.join(path.dirname(ROOT), '4_secrets');
 const args = process.argv.slice(2);
 const words = [];
@@ -95,7 +96,7 @@ const T = {
         resetIncomplete: 'Reset was confirmed and the old encrypted data was removed, but the new password was not set. Run the setup again to create a new password.',
         pressEnterContinue: 'Press Enter to continue... ',
         clipboardClearFailed: 'WARNING: the system clipboard could not be cleared automatically. Clear it manually before leaving this computer.',
-        resetWarning: 'Reset deletes the old encrypted sign-in, browser profile and encryption key. 9_work/ is not touched. The old password will stop working.',
+    resetWarning: 'Reset deletes the old encrypted sign-in, browser profile, browser session and encryption key. 9_work/ is not touched. The old password will stop working.',
         resetConfirm: 'To reset the forgotten password, type RESET (0 or empty line cancels): ',
         resetWord: 'RESET',
         backToMenu: 'Press Enter to return to the main menu... ',
@@ -168,7 +169,7 @@ const T = {
         resetIncomplete: 'Сброс был подтверждён и старые зашифрованные данные удалены, но новый пароль не задан. Запустите настройку снова, чтобы создать новый пароль.',
         pressEnterContinue: 'Нажмите Enter, чтобы продолжить... ',
         clipboardClearFailed: 'ВНИМАНИЕ: не удалось автоматически очистить буфер обмена. Очистите его вручную, прежде чем уйти от компьютера.',
-        resetWarning: 'Сброс удалит старый зашифрованный вход, профиль браузера и ключ шифрования. Папка 9_work/ не затрагивается. Старый пароль перестанет действовать.',
+    resetWarning: 'Сброс удалит старый зашифрованный вход, профиль браузера, сессию браузера и ключ шифрования. Папка 9_work/ не затрагивается. Старый пароль перестанет действовать.',
         resetConfirm: 'Чтобы сбросить забытый пароль, введите СБРОС (0 или пустая строка — отмена): ',
         resetWord: 'СБРОС',
         backToMenu: 'Нажмите Enter, чтобы вернуться в главное меню... ',
@@ -747,7 +748,7 @@ async function resetVault() {
         return false;
     }
     try {
-        for (const f of [SECRET_AGE, KEY_AGE, KEY_PUB, PROFILE_AGE]) {
+        for (const f of [SECRET_AGE, KEY_AGE, KEY_PUB, PROFILE_AGE, SESSION_AGE]) {
             rmSync(f, { force: true });
             rmSync(f + '.part', { force: true });
         }

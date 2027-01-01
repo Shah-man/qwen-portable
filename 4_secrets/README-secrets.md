@@ -8,7 +8,8 @@ This folder contains three launchers for the same cross-platform secrets manager
 
 The manager works with the encrypted sign-in store in `8_system/`: `key.age` is the
 private key protected by your password, `secret.age` holds the encrypted sign-in
-data, and `browser-profile.age` is the encrypted browser profile. The password
+data, `browser-session.age` is the encrypted browser session (cookies and site
+localStorage), and `browser-profile.age` is the legacy browser profile. The password
 itself is never stored.
 
 ## Available actions
@@ -18,8 +19,8 @@ itself is never stored.
 2. **Delete saved sign-in.** Enter the current password, then confirm with `YES`.
    The password and encryption key are kept; you can sign in to Qwen again later.
 3. **Reset forgotten password.** The old password is not required because it is
-   not stored. This removes the old `key.age`, `key.pub`, `secret.age` and
-   `browser-profile.age`, then creates a new password and an empty vault. The
+   not stored. This removes the old `key.age`, `key.pub`, `secret.age`,
+   `browser-profile.age` and `browser-session.age`, then creates a new password and an empty vault. The
    `9_work/` folder is not touched. After the reset, sign in to Qwen again.
 4. **View saved sign-in data.** The submenu header shows
    `Main menu → 4. Viewing saved sign-in data`. The choices are:
@@ -63,7 +64,7 @@ used at export time. The official `age` tool can do it with
 through the manager, choose **6** in its menu and place the backup file (keep its
 name) in the `4_secrets/` folder of the QWEN where you want to restore it. Other
 folders are not scanned. The backup contains only the saved Qwen sign-in, not
-settings, `9_work/` or the browser profile.
+   settings, `9_work/`, the browser session or the browser profile.
 
 At first launch, `2_cloud-start` or `1_browser-start` opens this manager
 automatically. It asks you to create a password and an encrypted vault. Input is hidden and the password is

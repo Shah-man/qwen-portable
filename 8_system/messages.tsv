@@ -174,18 +174,38 @@ br_title	en	== Portable Qwen browser (ungoogled-chromium) ==
 br_title	ru	== Портативный браузер Qwen (ungoogled-chromium) ==
 br_ram_cookies	en	   profile in RAM; cookies are saved to the drive (encrypted).
 br_ram_cookies	ru	   профиль в RAM; cookies сохраняются на флешку (зашифровано).
-br_windows_temp	en	   temporary profile is on the drive; cookies are saved encrypted and the temp profile is deleted on exit.
-br_windows_temp	ru	   временный профиль находится на флешке; cookies сохраняются туда зашифрованными, временный профиль удаляется при выходе.
+br_windows_temp	en	   temporary browser profile; the Qwen session is saved to the drive encrypted.
+br_windows_temp	ru	   временный профиль браузера; сессия Qwen сохраняется на флешку в зашифрованном виде.
 br_windows_minimize	en	   this window can be minimized while the browser is open.
 br_windows_minimize	ru	   это окно можно свернуть, пока браузер открыт.
 br_restored	en	   profile restored from the drive - you are already signed in.
 br_restored	ru	   профиль восстановлен с флешки — ты уже в аккаунте.
 br_new_profile	en	   new profile - sign in to your account (Continue with Google).
 br_new_profile	ru	   профиль новый — войди в аккаунт (Continue with Google).
-br_winpe_new_profile	en	   Windows PE: the ordinary Windows browser login is protected by your Windows user and cannot be used here. A temporary profile is opened; sign in for this session only. Your normal Windows profile will not be changed.
-br_winpe_new_profile	ru	   Windows PE: обычный вход браузера защищён учётной записью Windows и недоступен в этой среде. Открыт временный профиль: войди в аккаунт только для текущего сеанса. Обычный профиль Windows не изменится.
-br_close_saves	en	   close the browser - the profile is saved to the drive.
-br_close_saves	ru	   закрой браузер — профиль сохранится на флешку.
+br_winpe_new_profile	en	   Windows PE: temporary profile; the saved Qwen session is used; your Windows profile is not changed.
+br_winpe_new_profile	ru	   Windows PE: временный профиль; используется сохранённая сессия Qwen; профиль Windows не изменяется.
+br_close_saves	en	   close the browser - the Qwen session will be saved to the drive.
+br_close_saves	ru	   закрой браузер — сессия Qwen сохранится на флешку.
+br_session_restored	en	   Qwen session restored from the drive - you are already signed in.
+br_session_restored	ru	   сессия Qwen восстановлена с флешки — ты уже в аккаунте.
+br_session_new	en	   no saved browser session yet - sign in once; the session will be saved to the drive.
+br_session_new	ru	   сохранённой сессии браузера пока нет — войди один раз; сессия сохранится на флешку.
+br_session_migrate	en	   first launch: taking the sign-in from the existing browser profile...
+br_session_migrate	ru	   первый запуск: переношу вход из существующего профиля браузера...
+br_unlock_session	en	   enter the QWEN password to unlock the saved browser session.
+br_unlock_session	ru	   введите пароль QWEN, чтобы открыть сохранённую сессию браузера.
+br_session_saved	en	   browser session saved to the drive (browser-session.age, encrypted).
+br_session_saved	ru	   сессия браузера сохранена на флешку (browser-session.age, зашифрована).
+br_session_save_failed	en	   could not save the browser session to the drive.
+br_session_save_failed	ru	   не удалось сохранить сессию браузера на флешку.
+br_session_unlock_failed	en	   ERROR: could not unlock the saved browser session; check the password.
+br_session_unlock_failed	ru	   ОШИБКА: не удалось открыть сохранённую сессию браузера; проверьте пароль.
+br_session_corrupt	en	   saved browser session could not be read; opening a temporary profile.
+br_session_corrupt	ru	   не удалось прочитать сохранённую сессию браузера; открываю временный профиль.
+br_session_inject_failed	en	   ERROR: could not transfer the saved browser session into the temporary profile: {0}
+br_session_inject_failed	ru	   ОШИБКА: не удалось перенести сохранённую сессию браузера во временный профиль: {0}
+br_cdp_failed	en	   ERROR: could not control the browser's local session interface: {0}
+br_cdp_failed	ru	   ОШИБКА: не удалось подключиться к локальному интерфейсу сессии браузера: {0}
 br_minimize	en	   this window can be minimized; close it after the browser exits.
 br_minimize	ru	   это окно можно свернуть; после выхода браузера его можно закрыть.
 br_saved	en	   profile saved to the drive (browser-profile.age, encrypted).
