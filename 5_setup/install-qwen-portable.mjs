@@ -1412,6 +1412,21 @@ async function buildOffline() {
         verSet('llama-' + p, llama.ver);
         sizeSet([path.join(final, srvName), ...bigFiles(final)]);
     }
+    // The official Windows llama.cpp build imports the Microsoft VC++
+    // runtime. Full Windows has it in System32, stripped WinPE images do not.
+    // Keep the three redistributable DLLs beside llama-server.exe so importing
+    // the module never depends on the host's installed Visual C++ runtime.
+    const runtimeSrc = path.join(SRC, '7_offline', 'runtime', 'windows-x64');
+    const runtimeDst = path.join(off, 'bin', 'windows-x64');
+    for (const dll of ['MSVCP140.dll', 'VCRUNTIME140.dll', 'VCRUNTIME140_1.dll']) {
+        const from = path.join(runtimeSrc, dll);
+        if (!existsSync(from)) continue;
+        const to = path.join(runtimeDst, dll);
+        if (!existsSync(to) || statSync(to).size !== statSync(from).size) {
+            mkdirSync(runtimeDst, { recursive: true });
+            installFile(from, to);
+        }
+    }
 }
 
 // ---------------------------------------------------------------- scripts

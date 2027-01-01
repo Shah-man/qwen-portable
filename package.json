@@ -1,6 +1,6 @@
 {
   "name": "@shah-man/qwen-portable",
-  "version": "0.1.28",
+  "version": "0.1.29",
   "description": "Portable Qwen Code workstation for Windows, Linux and macOS",
   "license": "MIT",
   "bin": {
@@ -22,6 +22,7 @@
     "3_offline-start/",
     "4_secrets/",
     "7_offline/README-offline.md",
+    "7_offline/runtime/",
     "6_language/",
     "docs/",
     "pq",

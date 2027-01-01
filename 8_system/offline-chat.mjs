@@ -36,10 +36,6 @@ const OFFLINE = path.join(ROOT, '..', '7_offline');
 const MODEL = path.join(OFFLINE, 'models', 'Qwen3-1.7B-Q4_K_M.gguf');
 const MODEL_ID = 'qwen3-1.7b';
 const IS_WIN = process.platform === 'win32';
-const WINPE = IS_WIN && (process.env.TBWinPE === '1' ||
-    /^[xX]:([\\/]|$)/.test(process.env.SystemDrive || '') ||
-    /^[xX]:[\\/]/i.test(process.env.SystemRoot || ''));
-const NO_MMAP = process.env.PC_OFFLINE_NO_MMAP === '1' || (WINPE && process.env.PC_OFFLINE_NO_MMAP !== '0');
 
 // pick a free port: a leftover server from another session must not hijack us
 async function portBusy(p) {
@@ -110,16 +106,15 @@ const logPath = path.join(tmp, 'server.log');
 let serverError = null;
 const args = ['-m', MODEL, '--host', '127.0.0.1', '--port', String(PORT),
               '-c', '16384', '-t', String(threads), '--alias', MODEL_ID,
-              '--reasoning', 'off'];
-if (NO_MMAP) args.push('--load-mode', 'none');
+              '--chat-template-kwargs', '{"enable_thinking":false}'];
 console.log(msg('off_chat_title'));
 console.log(msg('off_server_info', BASE, threads));
 if (!ONCE) console.log(msg('off_loading'));
-const HEALTH_TIMEOUT = Math.max(30000, Number(process.env.PC_OFFLINE_START_TIMEOUT_MS) || (WINPE ? 180000 : 120000));
+const HEALTH_TIMEOUT = Math.max(30000, Number(process.env.PC_OFFLINE_START_TIMEOUT_MS) || 120000);
 let server = null;
 function launchServer(serverArgs) {
     serverError = null;
-    appendFileSync(logPath, `\n--- starting llama-server (${WINPE ? 'WinPE' : 'Windows'}${NO_MMAP ? ', no-mmap' : ''}) ---\n`);
+    appendFileSync(logPath, '\n--- starting llama-server ---\n');
     server = spawn(serverExe, serverArgs, { stdio: ['ignore', 'pipe', 'pipe'], env });
     server.on('error', (e) => {
         serverError = e;
@@ -142,6 +137,10 @@ async function stopServer() {
 launchServer(args);
 let up = await waitHealth(HEALTH_TIMEOUT);
 if (!up) {
+    try {
+        appendFileSync(logPath, `server unavailable: exitCode=${server && server.exitCode} signal=${server && server.signalCode}` +
+            (serverError ? ` spawnError=${serverError.code || serverError.message}` : '') + '\n');
+    } catch {}
     if (!ONCE) console.log(msg('off_retry_slow'));
     await stopServer();
     const retry = [];
