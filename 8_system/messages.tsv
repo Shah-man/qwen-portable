@@ -200,8 +200,8 @@ off_chat_title	en	== Offline helper: local Qwen3-1.7B (no internet, no password)
 off_chat_title	ru	== Офлайн-помощник: локальный Qwen3-1.7B (без интернета и пароля)
 off_server_info	en	   server: {0}, threads: {1}
 off_server_info	ru	   сервер: {0}, потоков: {1}
-off_loading	en	   loading the local model from the drive. The first start in WinPE may take some time. Please wait; progress will be shown below...
-off_loading	ru	   загрузка локальной модели с флешки. Первый запуск в WinPE может занять некоторое время. Подождите; ниже будут появляться сообщения о ходе загрузки...
+off_loading	en	   loading the local model... the first start may take some time.
+off_loading	ru	   загрузка локальной модели... первый запуск может занять некоторое время.
 off_waiting	en	   still loading... {0} s
 off_waiting	ru	   всё ещё загружается... прошло {0} с
 off_retry_slow	en	   the first start attempt is taking too long; retrying with safer CPU settings...
