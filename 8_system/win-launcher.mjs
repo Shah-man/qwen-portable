@@ -750,7 +750,11 @@ function update(extraArgs) {
 
 function install(extraArgs) {
     const rest = extraArgs.filter((x) => x !== '--elevated');
-    if (!isElevated()) return elevateInstall(rest);
+    if (!isElevated()) {
+        const rc = elevateInstall(rest);
+        if (rc !== 0) pauseForLogs();
+        return rc;
+    }
     const session = makeSession('pc-install');
     isolateEnvironment(session);
     try {
@@ -764,7 +768,18 @@ function install(extraArgs) {
         return r.status ?? 1;
     } finally {
         removeSession(session);
+        pauseForLogs();
     }
+}
+
+// Keep the elevated installer window open so the final report and errors can be
+// read. Automation and real non-interactive launches (no TTY, or PC_NO_PAUSE)
+// still exit immediately.
+function pauseForLogs() {
+    if (!process.stdin.isTTY || !process.stdout.isTTY || process.env.PC_NO_PAUSE) return;
+    spawnSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'pause'], {
+        stdio: 'inherit', windowsHide: false,
+    });
 }
 
 function applyTree(src, dest) {
