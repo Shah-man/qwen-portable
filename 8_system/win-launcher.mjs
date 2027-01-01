@@ -750,11 +750,7 @@ function update(extraArgs) {
 
 function install(extraArgs) {
     const rest = extraArgs.filter((x) => x !== '--elevated');
-    if (!isElevated()) {
-        const rc = elevateInstall(rest);
-        if (rc !== 0) pauseForLogs();
-        return rc;
-    }
+    if (!isElevated()) return elevateInstall(rest);
     const session = makeSession('pc-install');
     isolateEnvironment(session);
     try {
