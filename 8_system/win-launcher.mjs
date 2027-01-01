@@ -335,14 +335,10 @@ async function cloud(extraArgs) {
         mkdirSync(WORK, { recursive: true });
         const entry = path.join(QWEN, 'lib', 'cli-entry.js');
         const hook = path.join(SYS, 'lib', 'qwen-browser-hook.cjs');
-        // Old WinPE console fonts lack the glyphs used by OpenTUI's animated
-        // status line. Qwen's official plain-text accessibility mode avoids
-        // those artifacts while keeping the same interactive CLI and model.
-        const cliArgs = WINPE && !extraArgs.includes('--screen-reader')
-            ? [...extraArgs, '--screen-reader'] : extraArgs;
+        // Always launch the unmodified Qwen CLI with its factory interface.
         const child = useHook
-            ? spawn(NODE_EXE, ['--require', hook, entry, ...cliArgs], { cwd: WORK, stdio: 'inherit', env: process.env })
-            : spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'call', path.join(QWEN, 'bin', 'qwen.cmd'), ...cliArgs],
+            ? spawn(NODE_EXE, ['--require', hook, entry, ...extraArgs], { cwd: WORK, stdio: 'inherit', env: process.env })
+            : spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'call', path.join(QWEN, 'bin', 'qwen.cmd'), ...extraArgs],
                 { cwd: WORK, stdio: 'inherit', env: process.env });
         writeFileSync(path.join(session, 'owner.json'), JSON.stringify({ qwenPid: child.pid, launcherPid: process.pid }));
         process.on('SIGINT', () => {});
