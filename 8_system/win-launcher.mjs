@@ -320,6 +320,10 @@ async function cloud(extraArgs) {
         console.log(msg('win_temp_folder', session));
         console.log(msg('win_temp_note'));
         updateBundledClient();
+        const bundledRipgrep = path.join(QWEN, 'lib', 'vendor', 'ripgrep', 'x64-win32');
+        if (process.platform === 'win32' && existsSync(bundledRipgrep)) {
+            process.env.PATH = bundledRipgrep + ';' + (process.env.PATH || '');
+        }
         console.log(msg('win_decrypt'));
         if (!await decryptCloudSecrets(session)) return 1;
         cpSync(path.join(SYS, 'defaults'), config, { recursive: true, force: true });
@@ -471,9 +475,10 @@ async function browser(extraArgs) {
     try {
         mkdirSync(prof, { recursive: true });
         if (!existsSync(chrome)) {
-            console.error(msg('br_not_found', chrome));
+        console.error(msg('br_not_found', chrome));
             return 1;
         }
+        console.log(msg('br_title'));
         let lang = 'en';
         try {
             if (/^LANG=ru/m.test(readFileSync(path.join(SYS, 'lang.conf'), 'utf8'))) lang = 'ru';
@@ -481,7 +486,7 @@ async function browser(extraArgs) {
         const suffixes = (process.env.PC_BROWSER_SESSION_HOSTS || 'qwen.ai')
             .split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
         let state = { version: 1, cookies: [], localStorage: {} };
-        let haveSession = false;
+        let haveSession = false, legacyRestored = false;
         const needIdentity = existsSync(keyAge) &&
             (existsSync(enc) || (!WINPE && existsSync(legacyEnc)));
         if (needIdentity) {
@@ -507,8 +512,12 @@ async function browser(extraArgs) {
         }
         if (!haveSession && !WINPE && existsSync(legacyEnc) && identity && existsSync(keyPub)) {
             console.log(msg('br_session_migrate'));
-            await restoreLegacyBrowserProfile(session, prof, legacyEnc, identity);
+            legacyRestored = await restoreLegacyBrowserProfile(session, prof, legacyEnc, identity);
         }
+        if (haveSession) console.log(msg('br_session_restored'));
+        else if (!legacyRestored) console.log(msg('br_session_new'));
+        if (WINPE) console.log(msg('br_winpe_new_profile'));
+        console.log(msg('br_windows_minimize'));
         if (identityEphemeral && identity) rmSync(identity, { force: true });
         let url = extraArgs.find((a) => !a.startsWith('-')) || process.env.PC_BROWSER_AUTH_URL || 'https://chat.qwen.ai';
         try {
@@ -556,7 +565,7 @@ async function browser(extraArgs) {
         let savedCanonical = haveSession ? canonicalBrowserSession(state) : '';
         let loadResolve = null;
         const loaded = new Promise((resolve) => { loadResolve = resolve; });
-        let snapshotBusy = false, saveWarned = false;
+        let snapshotBusy = false, saveWarned = false, savedAnnounced = false;
         async function takeSnapshot() {
             if (snapshotBusy || !cdp || cdp.closed) return;
             snapshotBusy = true;
@@ -615,6 +624,10 @@ async function browser(extraArgs) {
                 if (!existsSync(keyPub)) return;
                 if (saveBrowserSession(session, keyPub, enc, next)) {
                     savedCanonical = canonical;
+                    if (!savedAnnounced) {
+                        console.log(msg('br_session_saved'));
+                        savedAnnounced = true;
+                    }
                 } else if (!saveWarned) {
                     console.log(msg('br_session_save_failed'));
                     saveWarned = true;

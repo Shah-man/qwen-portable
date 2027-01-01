@@ -6,9 +6,9 @@ profile and saves the Qwen session (cookies and site localStorage) encrypted to
 `8_system/browser-session.age`. On Linux and macOS the existing profile-based
 save to `8_system/browser-profile.age` is unchanged.
 
-On Windows the launcher console shows only the password prompt, sign-in transfer
-progress and errors. It stays open while the browser is open and can be
-minimized. Closing the browser saves the Qwen session to the drive and deletes
+On Windows the launcher console shows the browser title, password prompt, sign-in
+status, save status and errors. It stays open while the browser is open and can
+be minimized. Closing the browser saves the Qwen session to the drive and deletes
 the temporary profile; wait for the launcher to finish before removing the drive.
 
 ## How to open

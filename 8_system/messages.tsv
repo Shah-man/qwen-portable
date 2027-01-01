@@ -182,10 +182,10 @@ br_restored	en	   profile restored from the drive - you are already signed in.
 br_restored	ru	   профиль восстановлен с флешки — ты уже в аккаунте.
 br_new_profile	en	   new profile - sign in to your account (Continue with Google).
 br_new_profile	ru	   профиль новый — войди в аккаунт (Continue with Google).
-br_winpe_new_profile	en	   Windows PE: temporary profile; the saved Qwen session is used; your Windows profile is not changed.
-br_winpe_new_profile	ru	   Windows PE: временный профиль; используется сохранённая сессия Qwen; профиль Windows не изменяется.
-br_close_saves	en	   close the browser - the Qwen session will be saved to the drive.
-br_close_saves	ru	   закрой браузер — сессия Qwen сохранится на флешку.
+br_winpe_new_profile	en	   Windows PE: temporary profile; the Windows profile is not changed.
+br_winpe_new_profile	ru	   Windows PE: временный профиль; профиль Windows не изменяется.
+br_close_saves	en	   close the browser - the profile is saved to the drive.
+br_close_saves	ru	   закрой браузер — профиль сохранится на флешку.
 br_session_restored	en	   Qwen session restored from the drive - you are already signed in.
 br_session_restored	ru	   сессия Qwen восстановлена с флешки — ты уже в аккаунте.
 br_session_new	en	   no saved browser session yet - sign in once; the session will be saved to the drive.
